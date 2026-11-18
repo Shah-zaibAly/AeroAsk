@@ -1,0 +1,10 @@
+*.exe
+*.o
+build/
+data/
+*.bin
+*.idx
+node_modules/
+.next/
+.env
+.vscode/
