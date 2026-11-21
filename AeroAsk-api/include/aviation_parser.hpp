@@ -4,7 +4,7 @@
 //
 // Why a hand-written parser? In the dump every post is ONE line:
 //   <row Id="1" PostTypeId="1" Score="4" ... Body="&lt;p&gt;text..." />
-// so we can read the file line by line (constant memory, even for 128 MB)
+// so we can read the file line by line
 // instead of loading a whole XML tree.
 
 #include <cstdint>
