@@ -1,0 +1,21 @@
+@echo off
+REM build.bat - compiles the four tools. Run from the folder that contains include\, src\ and scripts\.
+echo Building forwardindex...
+g++ -std=c++17 -O2 -Iinclude src/ForwardIndex.cpp -o forwardindex
+if errorlevel 1 goto fail
+echo Building invertedindex...
+g++ -std=c++17 -O2 -Iinclude src/InvertedIndex.cpp -o invertedindex
+if errorlevel 1 goto fail
+echo Building inverted_lookup...
+g++ -std=c++17 -O2 -Iinclude scripts/inverted_lookup.cpp -o inverted_lookup
+if errorlevel 1 goto fail
+echo Building parse_check...
+g++ -std=c++17 -O2 -Iinclude scripts/parse_check.cpp -o parse_check
+if errorlevel 1 goto fail
+echo.
+echo BUILD OK
+exit /b 0
+:fail
+echo.
+echo BUILD FAILED - read the error above
+exit /b 1
