@@ -3,6 +3,7 @@
 //
 // Usage: inverted_lookup <SEGMENT_DIR> <word> [how_many_results]
 
+#include <cstdlib>
 #include <algorithm>
 #include <iostream>
 #include <string>
