@@ -1,7 +1,7 @@
 // ForwardIndex.cpp  (Aviation Stack Exchange version)
 //
 // Usage:  forwardindex <Posts.xml> <SEGMENT_DIR>
-// Next:   lexicon <SEGMENT_DIR>        (builds the inverted index + barrels)
+// Next:   invertedindex <SEGMENT_DIR>   (builds the inverted index)
 //
 // What this tool does
 //   1. PASS 1  - read every question once and remember its title, tags and view count.
@@ -230,6 +230,6 @@ int main(int argc, char** argv) {
     std::cerr << "Indexed " << docs.size() << " documents, " << id_to_term.size()
               << " distinct terms, avg length " << avgdl << "\n"
               << "Segment written to: " << seg << "\n"
-              << "Now run: lexicon " << seg << "\n";
+              << "Now run: invertedindex " << seg << "\n";
     return 0;
 }
