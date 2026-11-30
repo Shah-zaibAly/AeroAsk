@@ -8,6 +8,7 @@
 // instead of loading a whole XML tree.
 
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
