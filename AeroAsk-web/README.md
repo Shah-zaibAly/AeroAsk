@@ -1,6 +1,10 @@
-# NextSearch Web
+# AeroAsk Web
 
-A modern search engine frontend built with Next.js 15, React 18, and TypeScript. Gives fast, intelligent search with AI-powered summaries, real-time autocomplete, voice input, and comprehensive filtering options.
+AeroAsk is a search engine for aviation questions and answers, indexing the Aviation Stack Exchange dataset. This is its frontend, built with Next.js 15, React 18, and TypeScript. It gives fast, intelligent search with AI-powered summaries, real-time autocomplete, voice input, and comprehensive filtering options.
+
+## Dataset
+
+AeroAsk searches a slice of the **Aviation Stack Exchange** data dump: community Q&A on flight operations, aircraft systems, regulations, airports and aviation history. The backend API field `cord_uid` is kept as-is for compatibility and now holds the post identifier.
 
 ## Tech Stack
  

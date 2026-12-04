@@ -25,3 +25,6 @@ dist-ssr
 *.sw?
 .gitree
 .env
+
+# TypeScript build cache
+*.tsbuildinfo

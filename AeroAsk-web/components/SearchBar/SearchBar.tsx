@@ -100,7 +100,7 @@ export default function SearchBar({
             onFocus={handleFocus}
             onBlur={handleBlur}
             onKeyDown={onKeyDown}
-            placeholder="Search documents..."
+            placeholder="Ask anything about aviation..."
           />
 
           {showSuggestions && (

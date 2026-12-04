@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { RecentSearch } from '@/lib/types';
 
-const STORAGE_KEY = 'nextsearch-recent-searches';
+const STORAGE_KEY = 'aeroask-recent-searches';
 const MAX_RECENT_SEARCHES = 10;
 
 interface UseRecentSearchesReturn {

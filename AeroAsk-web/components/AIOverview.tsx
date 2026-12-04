@@ -138,7 +138,7 @@ export default function AIOverview({ overview, loading, error, hrRef, remainingR
         {error && !loading && (
           <div className="text-sm text-gray-400/80">
             {error === 'NO_ABSTRACT_AVAILABLE' 
-              ? 'Summary cannot be loaded without an abstract of this research document.'
+              ? 'Summary cannot be loaded without enough text in these posts.'
               : `Unable to generate AI overview. ${error}`}
           </div>
         )}

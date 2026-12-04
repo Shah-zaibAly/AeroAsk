@@ -30,7 +30,7 @@ export interface AIOverviewResponse {
 export interface ResultSummaryResponse {
   /** Whether the summary was served from cache */
   cached: boolean;
-  /** CORD-19 unique identifier */
+  /** Post unique identifier (field name kept as cord_uid for backend compatibility) */
   cord_uid: string;
   /** AI-generated summary in Markdown format */
   summary: string;

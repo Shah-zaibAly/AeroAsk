@@ -132,18 +132,18 @@ export default function AboutPage() {
             className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white transition-colors mb-8 group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            <span>Back to NextSearch</span>
+            <span>Back to AeroAsk</span>
           </Link>
 
           {/* Header */}
           <div className="text-center mb-16">
             <h1 className="text-4xl md:text-5xl font-semibold mb-4 tracking-tight text-white">
               About 
-              <span className="pl-3 gradient-text font-bold tracking-tight">NextSearch</span>
+              <span className="pl-3 gradient-text font-bold tracking-tight">AeroAsk</span>
             </h1>
             <p className="text-base md:text-lg text-slate-300 max-w-2xl mx-auto">
-              A search engine built with modern C++ and Nextjs, 
-              designed for efficient document retrieval and a decent UX.
+              A search engine for aviation questions and answers, built with modern C++ and Next.js,
+              designed for fast retrieval across the Aviation Stack Exchange community.
             </p>
           </div>
 
@@ -209,14 +209,14 @@ export default function AboutPage() {
             </Card>
           </section>
 
-          {/* CORD-19 Dataset Info */}
+          {/* Dataset Info */}
           <section>
             <Card padding="lg" className="text-center">
               <h2 className="text-xl font-semibold text-white mb-3">Dataset</h2>
               <p className="text-slate-300 max-w-2xl mx-auto">
-                NextSearch is designed to work with{' '}
-                <span className="text-green-400 font-medium">CORD-19</span>, which is a comprehensive collection of 
-                scientific literature about COVID-19 and related coronaviruses.
+                AeroAsk indexes a slice of the{' '}
+                <span className="text-green-400 font-medium">Aviation Stack Exchange</span> data dump, a community
+                Q&amp;A collection covering flight operations, aircraft systems, regulations, airports and aviation history.
               </p>
             </Card>
           </section>

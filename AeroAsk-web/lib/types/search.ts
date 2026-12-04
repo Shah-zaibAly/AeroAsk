@@ -16,11 +16,11 @@ export interface SearchResult {
   title: string;
   /** Index segment the document belongs to */
   segment: string;
-  /** CORD-19 unique identifier */
+  /** Post unique identifier (field name kept as cord_uid for backend compatibility) */
   cord_uid: string;
   /** Relative path to the JSON file */
   json_relpath: string;
-  /** URL to the original paper (optional) */
+  /** URL to the original post (optional) */
   url?: string;
   /** Publication date in ISO format (optional) */
   publish_time?: string;

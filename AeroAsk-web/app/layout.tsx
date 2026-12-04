@@ -7,8 +7,8 @@ import HealthCheckWrapper from './HealthCheckWrapper';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'NextSearch',
-  description: 'Search across 1M+ Cord19 research papers',
+  title: 'AeroAsk',
+  description: 'AeroAsk - a search engine for Aviation Stack Exchange questions and answers',
 };
 
 export const viewport: Viewport = {

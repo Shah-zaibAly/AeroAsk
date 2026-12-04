@@ -66,13 +66,13 @@ export default function StatsPage() {
           className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-8 group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to NextSearch</span>
+          <span>Back to AeroAsk</span>
         </Link>
 
         {/* Header */}
         <div className="mb-12">
           <h1 className="text-3xl font-semibold text-white mb-2 tracking-tight">Analytics Dashboard</h1>
-          <p className="text-sm text-slate-400">NextSearch Cache Performance, API Quota Metrics, and Recent Feedback</p>
+          <p className="text-sm text-slate-400">AeroAsk Cache Performance, API Quota Metrics, and Recent Feedback</p>
         </div>
 
         {/* Performance Overview */}

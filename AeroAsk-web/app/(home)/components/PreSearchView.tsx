@@ -17,8 +17,9 @@ interface PreSearchViewProps {
 }
 
 const TAGLINES = [
-  'Insights across 1M+ CORD-19 research papers',
-  'A powerful crawler for the CORD-19 dataset',
+  'Ask the skies - search Aviation Stack Exchange',
+  'Answers from pilots, engineers and aviation enthusiasts',
+  'From crosswind landings to jet engines, find it fast',
 ];
 
 /**
@@ -55,7 +56,7 @@ export function PreSearchView({
       <div className="max-w-250 mx-auto px-4 sm:px-6 w-full mb-16 sm:mb-0">
         <div className="text-center mb-6 sm:mb-8">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-3 sm:mb-4 gradient-text animate-fade-in-down opacity-0" style={{ animationDelay: '100ms' }}>
-            NextSearch
+            AeroAsk
           </h1>
           <div
             className="tagline-container text-gray-300 text-sm sm:text-lg animate-fade-in-down opacity-0"

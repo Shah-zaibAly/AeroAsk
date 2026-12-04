@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-const STORAGE_KEY = 'nextsearch-visited-links';
+const STORAGE_KEY = 'aeroask-visited-links';
 const MAX_VISITED_LINKS = 100;
 /** Visited links expire after 3 days (in milliseconds) */
 const EXPIRATION_TIME = 3 * 24 * 60 * 60 * 1000;

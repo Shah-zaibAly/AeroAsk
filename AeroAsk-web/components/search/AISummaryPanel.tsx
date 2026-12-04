@@ -214,7 +214,7 @@ export function AISummaryPanel({ show, onClose, result }: AISummaryPanelProps) {
                   </p>
                   <p className="text-red-400/80 text-sm mt-1">
                     {error === 'NO_ABSTRACT_AVAILABLE' 
-                      ? 'Summary cannot be loaded without an abstract of this research document.' 
+                      ? 'Summary cannot be loaded without enough text in this post.' 
                       : error}
                   </p>
                   {error !== 'NO_ABSTRACT_AVAILABLE' && (

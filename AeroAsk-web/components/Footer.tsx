@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUp, MessageSquare, Github, Linkedin, Copyright } from 'lucide-react';
+import { ArrowUp, MessageSquare, Github, Copyright } from 'lucide-react';
 import FeedbackModal from './FeedbackModal';
 
 interface FooterProps {
@@ -11,7 +11,7 @@ interface FooterProps {
 }
 
 /**
- * Universal footer with scroll-to-top (conditional), feedback, GitHub, LinkedIn, and copyright links.
+ * Universal footer with scroll-to-top (conditional), feedback, GitHub, and copyright links.
  * Can be shown in both pre-search and post-search views.
  */
 export default function Footer({ showScrollToTop = false }: FooterProps) {
@@ -58,13 +58,13 @@ export default function Footer({ showScrollToTop = false }: FooterProps) {
         
         {/* Left: Copyright */}
         <a
-          href="https://github.com/ShahzaibAhmad05/NextSearch-web/blob/main/LICENSE"
+          href="https://github.com/Shah-zaibAly/AeroAsk/blob/main/AeroAsk-web/LICENSE"
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-gray-300 hover:text-white transition-colors duration-200"
         >
           <Copyright size={12} className="sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform duration-300" />
-          <span>{new Date().getFullYear()} NextSearch</span>
+          <span>{new Date().getFullYear()} AeroAsk</span>
         </a>
 
         {/* Right: Links */}
@@ -80,24 +80,13 @@ export default function Footer({ showScrollToTop = false }: FooterProps) {
 
           {/* GitHub */}
           <a
-            href="https://github.com/shahzaibahmad05/NextSearch"
+            href="https://github.com/Shah-zaibAly/AeroAsk"
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-gray-300 hover:text-white transition-colors duration-200"
           >
             <Github size={12} className="sm:w-3.5 sm:h-3.5 group-hover:rotate-12 transition-transform duration-300" />
             <span>GitHub</span>
-          </a>
-
-          {/* LinkedIn */}
-          <a
-            href="https://www.linkedin.com/posts/shahzaibahmad05_datastructures-algorithms-dsa-ugcPost-7422300517508452352-tsEd?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAAFcBREUBcRdJrrAA51yZFV3sqhJ60UdDgY8"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-gray-300 hover:text-white transition-colors duration-200"
-          >
-            <Linkedin size={12} className="sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform duration-300" />
-            <span>LinkedIn</span>
           </a>
         </div>
       </div>

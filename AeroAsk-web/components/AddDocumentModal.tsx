@@ -8,7 +8,7 @@ import { formatFileSize, formatDuration } from '@/lib/utils';
 import type { AddDocumentModalProps, AddDocumentResponse } from '@/lib/types';
 
 /**
- * Modal for uploading CORD-19 document slices.
+ * Modal for uploading Aviation Stack Exchange dataset slices.
  * Handles file selection, validation, and upload with progress feedback.
  */
 export default function AddDocumentModal({ show, onClose }: AddDocumentModalProps) {
@@ -53,7 +53,7 @@ export default function AddDocumentModal({ show, onClose }: AddDocumentModalProp
     setSuccess(null);
 
     if (!file) {
-      setError('Please choose a .zip file (CORD-19 cord_slice).');
+      setError('Please choose a .zip file (Aviation Stack Exchange slice).');
       return;
     }
 
@@ -97,7 +97,7 @@ export default function AddDocumentModal({ show, onClose }: AddDocumentModalProp
     >
       <form onSubmit={handleSubmit}>
         <p className="mb-3 text-gray-300">
-          Upload a zip file of the <b className="text-green-300">CORD-19 Dump</b>:
+          Upload a zip file of an <b className="text-green-300">Aviation Stack Exchange slice</b>:
         </p>
 
         <FileInput
