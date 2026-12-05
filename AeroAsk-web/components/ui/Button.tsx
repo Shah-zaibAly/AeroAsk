@@ -75,7 +75,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading ? (
-          <Spinner size="sm" className="border-current border-t-transparent" />
+          <Spinner size="sm" color="white" />
         ) : (
           leftIcon
         )}

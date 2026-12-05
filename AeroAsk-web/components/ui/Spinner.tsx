@@ -13,30 +13,36 @@ interface SpinnerProps {
 }
 
 const sizeClasses = {
-  sm: 'w-4 h-4 border-2',
-  md: 'w-6 h-6 border-2',
-  lg: 'w-8 h-8 border-3',
+  sm: 'w-5 h-5',
+  md: 'w-7 h-7',
+  lg: 'w-10 h-10',
 } as const;
 
+// `green` is kept as the prop value for backwards compatibility;
+// it now renders in the AeroAsk sky-blue accent.
 const colorClasses = {
-  green: 'border-green-500',
-  white: 'border-white',
+  green: 'text-sky-400',
+  white: 'text-white',
 } as const;
 
 /**
- * A loading spinner component with consistent styling.
+ * A propeller loading spinner (replaces the original ring spinner).
  */
 export function Spinner({ size = 'md', color = 'green', className }: SpinnerProps) {
   return (
-    <div
-      className={cn(
-        colorClasses[color],
-        'border-t-transparent rounded-full animate-spin',
-        sizeClasses[size],
-        className
-      )}
+    <svg
+      viewBox="0 0 32 32"
+      className={cn(sizeClasses[size], colorClasses[color], className)}
       role="status"
       aria-label="Loading"
-    />
+    >
+      <g className="prop-spin" fill="currentColor">
+        <ellipse cx="16" cy="7" rx="3.2" ry="6.5" />
+        <ellipse cx="16" cy="25" rx="3.2" ry="6.5" opacity="0.55" />
+        <ellipse cx="7" cy="16" rx="6.5" ry="3.2" opacity="0.75" />
+        <ellipse cx="25" cy="16" rx="6.5" ry="3.2" opacity="0.35" />
+      </g>
+      <circle cx="16" cy="16" r="3" fill="#fbbf24" />
+    </svg>
   );
 }

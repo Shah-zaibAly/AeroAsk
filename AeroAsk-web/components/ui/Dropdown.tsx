@@ -120,7 +120,7 @@ export function Dropdown<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute left-0 mt-2 min-w-56 rounded-xl shadow-dark-lg z-50 overflow-hidden bg-[#0f0f0f]",
+            "absolute left-0 mt-2 min-w-56 rounded-xl shadow-dark-lg z-50 overflow-hidden bg-[#08142b]",
             isClosing ? "animate-scale-out" : "animate-scale-in"
           )}
           role="listbox">
