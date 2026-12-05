@@ -2,7 +2,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SearchBar } from '@/components';
+import { PlaneTakeoff, PlaneLanding, Compass, CloudSun, Scale, Cog } from 'lucide-react';
+import { SearchBar, LogoMark } from '@/components';
 import { Footer } from '@/components';
 
 interface PreSearchViewProps {
@@ -12,7 +13,7 @@ interface PreSearchViewProps {
   recentSearches: string[];
   onChangeQuery: (q: string) => void;
   onChangeK: (k: number) => void;
-  onSubmit: () => void;
+  onSubmit: (q?: string) => void;
   onDeleteSuggestion?: (query: string) => void;
 }
 
@@ -21,6 +22,16 @@ const TAGLINES = [
   'Answers from pilots, engineers and aviation enthusiasts',
   'From crosswind landings to jet engines, find it fast',
 ];
+
+/** One-click starter topics shown under the search bar */
+const TOPICS = [
+  { label: 'Aircraft systems', query: 'aircraft systems', Icon: Cog },
+  { label: 'Regulations', query: 'FAA regulations', Icon: Scale },
+  { label: 'Navigation', query: 'instrument navigation', Icon: Compass },
+  { label: 'Weather', query: 'weather and turbulence', Icon: CloudSun },
+  { label: 'Takeoff', query: 'takeoff performance', Icon: PlaneTakeoff },
+  { label: 'Landing', query: 'landing technique', Icon: PlaneLanding },
+] as const;
 
 /**
  * Centered hero view shown before first search
@@ -55,11 +66,14 @@ export function PreSearchView({
     <div className="flex items-center justify-center min-h-screen">
       <div className="max-w-250 mx-auto px-4 sm:px-6 w-full mb-16 sm:mb-0">
         <div className="text-center mb-6 sm:mb-8">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-3 sm:mb-4 gradient-text animate-fade-in-down opacity-0" style={{ animationDelay: '100ms' }}>
+          <div className="flex justify-center mb-4 animate-fade-in-down opacity-0" style={{ animationDelay: '50ms' }}>
+            <LogoMark size={64} className="shadow-sky-400/40" />
+          </div>
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold mb-3 sm:mb-4 gradient-text tracking-tight animate-fade-in-down opacity-0" style={{ animationDelay: '100ms' }}>
             AeroAsk
           </h1>
           <div
-            className="tagline-container text-gray-300 text-sm sm:text-lg animate-fade-in-down opacity-0"
+            className="tagline-container text-sky-100/80 text-sm sm:text-lg animate-fade-in-down opacity-0"
             style={{ animationDelay: '300ms' }}
           >
             <div
@@ -81,6 +95,27 @@ export function PreSearchView({
             onSubmit={onSubmit}
             onDeleteSuggestion={onDeleteSuggestion}
           />
+        </div>
+
+        {/* Quick topics */}
+        <div
+          className="mt-6 flex flex-wrap justify-center gap-2 animate-fade-in-up opacity-0"
+          style={{ animationDelay: '800ms' }}
+        >
+          {TOPICS.map(({ label, query: topic, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              className="topic-chip"
+              onClick={() => {
+                onChangeQuery(topic);
+                onSubmit(topic);
+              }}
+            >
+              <Icon size={14} className="text-sky-300" />
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Footer - shown in pre-search */}
