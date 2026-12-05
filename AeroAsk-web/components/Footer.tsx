@@ -11,7 +11,7 @@ interface FooterProps {
 }
 
 /**
- * Universal footer with scroll-to-top (conditional), feedback, GitHub, and copyright links.
+ * Universal footer with scroll-to-top (conditional), feedback, GitHub, LinkedIn, and copyright links.
  * Can be shown in both pre-search and post-search views.
  */
 export default function Footer({ showScrollToTop = false }: FooterProps) {
