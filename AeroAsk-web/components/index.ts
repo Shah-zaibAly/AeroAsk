@@ -15,7 +15,6 @@ export { default as SettingsMenu } from './SettingsMenu';
 export { default as InfoMenu } from './InfoMenu';
 export { default as AIOverview } from './AIOverview';
 export { default as SmoothScrollProvider } from './SmoothScrollProvider';
-export { default as MaintenanceModal } from './MaintenanceModal';
 export { LogoMark } from './Logo';
 export { default as SkyBackground } from './SkyBackground';
 export type { SearchFiltersState } from './SearchFilters';
