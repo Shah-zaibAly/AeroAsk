@@ -23,7 +23,7 @@ export function SuggestionsDropdown({
 }: SuggestionsDropdownProps) {
   return (
     <div className={cn(
-      "absolute left-0 right-0 top-full rounded-b-2xl shadow-dark-lg overflow-hidden z-100 bg-[#0a0a0a] backdrop-blur-sm",
+      "absolute left-0 right-0 top-full rounded-b-2xl shadow-dark-lg overflow-hidden z-100 bg-[#06101f] backdrop-blur-sm",
       isClosing ? "animate-scale-out" : "animate-scale-in"
     )}>
       {suggestions.map((suggestion, idx) => (

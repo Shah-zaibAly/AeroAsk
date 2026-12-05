@@ -13,6 +13,8 @@ interface ResultCardProps {
   result: SearchResult;
   /** Animation delay index for staggered animation */
   index?: number;
+  /** Overall rank across all pages (shown on the ticket stub) */
+  rank?: number;
   /** Whether this result has been visited before */
   isVisited?: boolean;
   /** Callback when the result link is clicked */
@@ -22,7 +24,7 @@ interface ResultCardProps {
 /**
  * A single search result card with favicon, title, byline, and link.
  */
-export function ResultCard({ result, index = 0, isVisited = false, onVisit }: ResultCardProps) {
+export function ResultCard({ result, index = 0, rank, isVisited = false, onVisit }: ResultCardProps) {
   const [showSummaryPanel, setShowSummaryPanel] = useState(false);
   const domain = result.url ? safeHostname(result.url) : null;
   const favicon = result.url ? faviconUrl(result.url) : null;
@@ -36,7 +38,7 @@ export function ResultCard({ result, index = 0, isVisited = false, onVisit }: Re
   return (
     <div
       className={cn(
-        'rounded-2xl card-hover animate-fade-in-up p-3 sm:p-5',
+        'rounded-2xl card-hover result-card animate-fade-in-up p-3 sm:p-5 sm:pl-6',
         index > 0 && 'mt-0' // gap handled by parent
       )}
       style={{ animationDelay: `${index * 60}ms` }}
@@ -137,6 +139,19 @@ export function ResultCard({ result, index = 0, isVisited = false, onVisit }: Re
             </div>
           )}
         </div>
+
+        {/* Boarding-pass stub with overall rank */}
+        {rank !== undefined && (
+          <div
+            className="ticket-stub hidden sm:flex shrink-0 flex-col items-center justify-center self-stretch pl-4 min-w-16 text-center"
+            aria-label={`Result number ${rank}`}
+          >
+            <span className="text-[10px] uppercase tracking-[0.25em] text-sky-300/60">Rank</span>
+            <span className="font-mono text-2xl font-semibold text-sky-100">
+              {String(rank).padStart(2, '0')}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* AI Summary Panel */}

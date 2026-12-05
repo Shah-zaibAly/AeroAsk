@@ -67,12 +67,13 @@ export default function SearchResults({
 
   return (
     <div className="mt-3">
-      <div className="grid">
+      <div className="grid gap-3">
         {pageResults.map((result, idx) => (
           <ResultCard
             key={result.docId}
             result={result}
             index={idx}
+            rank={startIndex + idx + 1}
             isVisited={result.url && isVisited ? isVisited(result.url) : false}
             onVisit={markVisited}
           />

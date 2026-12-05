@@ -92,7 +92,7 @@ export default function SearchBar({
           <input
             ref={inputRef}
             className={cn(
-              "w-full py-2.5 sm:py-3.5 pl-10 sm:pl-12 pr-3 sm:pr-4 text-base sm:text-lg bg-black/50 backdrop-blur-sm text-gray-300 placeholder-gray-400 rounded-3xl focus:outline-none transition-all duration-200 border border-white/8",
+              "w-full py-2.5 sm:py-3.5 pl-10 sm:pl-12 pr-3 sm:pr-4 text-base sm:text-lg bg-[#050b1a]/60 backdrop-blur-md text-sky-50 placeholder-slate-400 rounded-3xl focus:outline-none focus:border-sky-400/60 focus:shadow-[0_0_0_4px_rgba(56,189,248,0.12),0_0_28px_rgba(56,189,248,0.18)] transition-all duration-200 border border-sky-300/15",
               showSuggestions && "rounded-b-none"
             )}
             value={query}
