@@ -28,7 +28,7 @@ export function AdvancedPopover({ k, status, cached, showNonEnglish, onChangeK, 
   return (
     <div
       className={cn(
-        "absolute mt-2 rounded-2xl shadow-dark-lg p-3 sm:p-4 z-50 bg-[#0f0f0f]",
+        "absolute mt-2 rounded-2xl shadow-dark-lg p-3 sm:p-4 z-50 bg-[#08142b]",
         "left-1/2 -translate-x-1/2 w-[calc(100vw-7rem)]",
         "sm:left-auto sm:right-0 sm:translate-x-0 sm:w-80",
         isClosing ? "animate-scale-out" : "animate-scale-in"
@@ -73,7 +73,7 @@ export function AdvancedPopover({ k, status, cached, showNonEnglish, onChangeK, 
       <div className="mt-1.5 sm:mt-2">
         <input
           type="range"
-          className="w-full green-range"
+          className="w-full sky-range"
           min={1}
           max={100}
           step={1}
@@ -82,7 +82,7 @@ export function AdvancedPopover({ k, status, cached, showNonEnglish, onChangeK, 
           onMouseUp={() => onChangeK(draftK)}
           onTouchEnd={() => onChangeK(draftK)}
           style={{
-            background: `linear-gradient(to right, #16a34a 0%, #16a34a ${((draftK - 1) / 99) * 100}%, #4b5563 ${((draftK - 1) / 99) * 100}%, #4b5563 100%)`
+            background: `linear-gradient(to right, #0ea5e9 0%, #0ea5e9 ${((draftK - 1) / 99) * 100}%, #334155 ${((draftK - 1) / 99) * 100}%, #334155 100%)`
           }}
         />
       </div>

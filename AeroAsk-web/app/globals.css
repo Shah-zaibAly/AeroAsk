@@ -1,6 +1,50 @@
 @import "tailwindcss";
 
-/* Dark Mode Theme */
+/* ───────────────────────────────────────────────────────────────────────────
+   AeroAsk "Night Flight" theme
+   The original app used Tailwind's `green-*` palette everywhere. Instead of
+   editing 150+ class names, we remap the palettes here:
+     green  -> sky blue   (primary accent)
+     emerald-> cyan       (secondary accent / gradient partner)
+     gray   -> cool slate (text + borders sit better on navy)
+   `--color-runway` is the single warm accent (amber runway lights).
+   ─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-green-50: #f0f9ff;
+  --color-green-100: #e0f2fe;
+  --color-green-200: #bae6fd;
+  --color-green-300: #7dd3fc;
+  --color-green-400: #38bdf8;
+  --color-green-500: #0ea5e9;
+  --color-green-600: #0284c7;
+  --color-green-700: #0369a1;
+  --color-green-800: #075985;
+  --color-green-900: #0c4a6e;
+  --color-green-950: #082f49;
+
+  --color-emerald-300: #67e8f9;
+  --color-emerald-400: #22d3ee;
+  --color-emerald-500: #06b6d4;
+  --color-emerald-600: #0891b2;
+  --color-emerald-700: #0e7490;
+
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+
+  --color-runway: #fbbf24;
+  --color-sky-night: #050b1a;
+  --color-panel: #08142b;
+}
+
+
+/* Base layer */
 @layer base {
   :root {
     font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji",
@@ -29,14 +73,14 @@
 
   body {
     color: #f1f5f9;
-    background: linear-gradient(135deg, #000000 0%, #131313 50%, #1a1a1a 100%);
+    background: linear-gradient(180deg, #030814 0%, #06122b 40%, #0a2347 78%, #12386b 100%);
     background-attachment: fixed;
     min-height: 100vh;
   }
 
   /* Selection styling */
   ::selection {
-    background: rgba(34, 197, 94, 0.5);
+    background: rgba(56, 189, 248, 0.45);
     color: #fff;
   }
 
@@ -56,10 +100,10 @@
 @layer components {
   /* Glassmorphism card */
   .glass-card {
-    background: rgba(10, 10, 10, 0.6);
+    background: rgba(7, 18, 42, 0.62);
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(34, 197, 94, 0.03);
+    border: 1px solid rgba(148, 197, 255, 0.12);
+    box-shadow: 0 8px 32px rgba(2, 6, 23, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.04);
   }
 
   .glass-card-hover {
@@ -67,15 +111,15 @@
   }
 
   .glass-card-hover:hover {
-    background: rgba(15, 15, 15, 0.8);
-    border-color: rgba(34, 197, 94, 0.3);
-    box-shadow: 0 12px 40px rgba(34, 197, 94, 0.1), 0 0 0 1px rgba(34, 197, 94, 0.2);
+    background: rgba(10, 28, 60, 0.8);
+    border-color: rgba(56, 189, 248, 0.3);
+    box-shadow: 0 12px 40px rgba(56, 189, 248, 0.1), 0 0 0 1px rgba(56, 189, 248, 0.2);
     transform: translateY(-2px);
   }
 
   /* Gradient text */
   .gradient-text {
-    background: linear-gradient(135deg,#1bb353 20%, #32ca6a 100%);
+    background: linear-gradient(135deg, #38bdf8 10%, #7dd3fc 55%, #e0f2fe 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -92,7 +136,7 @@
     inset: -2px;
     border-radius: inherit;
     padding: 2px;
-    background: linear-gradient(135deg, #22c55e, #16a34a, #10b981);
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9, #06b6d4);
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -112,18 +156,18 @@
 
   /* Primary button */
   .btn-primary {
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
     color: white;
     font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 0.75rem;
     transition: all 0.2s ease;
-    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4), 0 8px 24px rgba(22, 163, 74, 0.2);
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4), 0 8px 24px rgba(14, 165, 233, 0.2);
   }
 
   .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(34, 197, 94, 0.6), 0 12px 32px rgba(22, 163, 74, 0.3);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.6), 0 12px 32px rgba(14, 165, 233, 0.3);
   }
 
   .btn-primary:active {
@@ -132,18 +176,18 @@
 
   /* Secondary button */
   .btn-secondary {
-    background: rgba(34, 197, 94, 0.1);
+    background: rgba(56, 189, 248, 0.1);
     color: #f1f5f9;
-    border: 1px solid rgba(34, 197, 94, 0.3);
+    border: 1px solid rgba(56, 189, 248, 0.3);
     padding: 0.5rem 1rem;
     border-radius: 0.75rem;
     transition: all 0.2s ease;
   }
 
   .btn-secondary:hover {
-    background: rgba(34, 197, 94, 0.2);
-    border-color: rgba(34, 197, 94, 0.5);
-    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
   }
 
   /* Custom scrollbar */
@@ -153,29 +197,29 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: rgba(10, 10, 10, 0.8);
+    background: rgba(5, 11, 26, 0.8);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(12, 12, 12, 0.8);
+    background: rgba(56, 189, 248, 0.25);
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(5, 5, 5, 0.8);
+    background: rgba(56, 189, 248, 0.45);
   }
 
   /* Dark shadows */
   .shadow-dark {
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px rgba(2, 6, 23, 0.5);
   }
 
   .shadow-dark-lg {
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 16px 48px rgba(2, 6, 23, 0.6);
   }
 
-  /* Base */
-  .green-range {
+  /* Range slider (sky blue) */
+  .sky-range {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
@@ -185,35 +229,35 @@
   }
 
   /* Chrome / Safari track */
-  .green-range::-webkit-slider-runnable-track {
+  .sky-range::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 9999px;
   }
 
   /* Chrome / Safari thumb */
-  .green-range::-webkit-slider-thumb {
+  .sky-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     margin-top: -6px; /* centers thumb */
     width: 18px;
     height: 18px;
-    background: #16a34a;
+    background: #38bdf8;
     border-radius: 50%;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   }
 
   /* Firefox track */
-  .green-range::-moz-range-track {
+  .sky-range::-moz-range-track {
     height: 6px;
     border-radius: 9999px;
   }
 
   /* Firefox thumb */
-  .green-range::-moz-range-thumb {
+  .sky-range::-moz-range-thumb {
     width: 18px;
     height: 18px;
-    background: #16a34a;
+    background: #38bdf8;
     border-radius: 50%;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -473,3 +517,239 @@
 .stagger-7 { animation-delay: 700ms; }
 .stagger-8 { animation-delay: 800ms; }
 
+
+/* ───────────────────────────────────────────────────────────────────────────
+   AeroAsk components
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Result / info cards (used by ResultCard and <Card hoverable />) */
+.card-hover {
+  background: rgba(7, 18, 42, 0.55);
+  border: 1px solid rgba(148, 197, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.card-hover:hover {
+  background: rgba(10, 28, 60, 0.72);
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 10px 36px rgba(14, 165, 233, 0.14);
+  transform: translateY(-2px);
+}
+
+/* Boarding-pass style result card: accent bar + dashed stub */
+.result-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.result-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 55%, #fbbf24 100%);
+  opacity: 0.85;
+}
+
+.ticket-stub {
+  border-left: 2px dashed rgba(148, 197, 255, 0.22);
+}
+
+/* Links inside results */
+.clean-link {
+  color: #e0f2fe;
+  text-decoration: none;
+}
+
+.clean-link:hover {
+  color: #7dd3fc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Runway centre-line divider (works on <hr> and <div>) */
+.runway-hr {
+  border: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(251, 191, 36, 0.65) 0 14px,
+    transparent 14px 28px
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  opacity: 0.8;
+}
+
+/* Quick-topic chips on the hero */
+.topic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  border-radius: 9999px;
+  background: rgba(7, 18, 42, 0.55);
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.topic-chip:hover {
+  color: #fff;
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.16);
+  transform: translateY(-1px);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Sky background (components/SkyBackground.tsx)
+   ─────────────────────────────────────────────────────────────────────────── */
+.sky-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-horizon {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 45% 22% at 50% 108%, rgba(251, 191, 36, 0.2), transparent 70%),
+    radial-gradient(ellipse 90% 42% at 50% 106%, rgba(56, 189, 248, 0.32), transparent 72%);
+}
+
+.sky-stars,
+.sky-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.star {
+  fill: #e0f2fe;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+.flight-path {
+  fill: none;
+  stroke: rgba(125, 211, 252, 0.22);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 12;
+  animation: path-march 40s linear infinite;
+}
+
+@keyframes path-march {
+  to { stroke-dashoffset: -450; }
+}
+
+.cloud {
+  position: absolute;
+  left: 0;
+  color: #cfe6ff;
+  filter: blur(var(--cloud-blur, 2px));
+  opacity: var(--cloud-opacity, 0.08);
+  animation: cloud-drift var(--cloud-duration, 160s) linear infinite;
+  animation-delay: var(--cloud-delay, 0s);
+  will-change: transform;
+}
+
+@keyframes cloud-drift {
+  from { transform: translate3d(-40vw, 0, 0); }
+  to   { transform: translate3d(125vw, 0, 0); }
+}
+
+.plane {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  color: #e0f2fe;
+  will-change: transform;
+}
+
+.plane-icon {
+  width: var(--plane-size, 34px);
+  height: var(--plane-size, 34px);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.55));
+}
+
+.contrail {
+  height: 2px;
+  width: var(--contrail, 320px);
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, rgba(224, 242, 254, 0.45));
+}
+
+/* Eastbound: contrail trails on the left, plane points right */
+.plane-east {
+  top: 16%;
+  --plane-size: 36px;
+  animation: fly-east 75s linear infinite;
+  animation-delay: -18s;
+}
+.plane-east .plane-icon { transform: rotate(45deg); }
+
+/* Westbound: smaller, further away */
+.plane-west {
+  top: 58%;
+  flex-direction: row-reverse;
+  --plane-size: 22px;
+  --contrail: 200px;
+  opacity: 0.55;
+  animation: fly-west 120s linear infinite;
+  animation-delay: -70s;
+}
+.plane-west .plane-icon { transform: rotate(-135deg); }
+.plane-west .contrail { background: linear-gradient(270deg, transparent, rgba(224, 242, 254, 0.4)); }
+
+@keyframes fly-east {
+  from { transform: translate3d(-45vw, 0, 0); }
+  to   { transform: translate3d(115vw, -9vh, 0); }
+}
+
+@keyframes fly-west {
+  from { transform: translate3d(115vw, 0, 0); }
+  to   { transform: translate3d(-45vw, 6vh, 0); }
+}
+
+/* Propeller spinner (components/ui/Spinner.tsx) */
+.prop-spin {
+  animation: spin 0.7s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  .cloud,
+  .plane,
+  .star,
+  .flight-path,
+  .prop-spin {
+    animation: none !important;
+  }
+  .cloud { transform: translate3d(20vw, 0, 0); }
+  .plane-east { transform: translate3d(55vw, -4vh, 0); }
+  .plane-west { transform: translate3d(25vw, 2vh, 0); }
+  .animate-fade-in-down,
+  .animate-slide-up-fade,
+  .animate-fade-in-up {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    opacity: 1 !important;
+  }
+}
