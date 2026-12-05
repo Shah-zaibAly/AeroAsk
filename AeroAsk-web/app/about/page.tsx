@@ -123,7 +123,7 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
 
 export default function AboutPage() {
   return (
-  <div className="min-h-screen bg-[linear-gradient(135deg,#000000_0%,#131313_50%,#1a1a1a_100%)] py-12 px-4">
+  <div className="min-h-screen  py-12 px-4">
       <main>
         <div className="max-w-6xl mx-auto">
           {/* Back Button */}
@@ -230,4 +230,4 @@ export default function AboutPage() {
       </div>
     </div>
   );
-}
+}

@@ -258,7 +258,7 @@ function VoiceSearchModal({ transcript, error, onClose }: VoiceSearchModalProps)
       }}
     >
       <div className={cn(
-        "w-full max-w-sm text-gray-100 rounded-2xl shadow-dark-lg p-8 text-center bg-[#0f0f0f] backdrop-blur-md",
+        "w-full max-w-sm text-gray-100 rounded-2xl shadow-dark-lg p-8 text-center bg-[#08142b] backdrop-blur-md",
         isClosing ? "animate-scale-out" : "animate-scale-in"
       )}>
         {/* Animated microphone icon */}

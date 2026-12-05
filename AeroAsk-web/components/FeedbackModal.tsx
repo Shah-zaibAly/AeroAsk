@@ -113,7 +113,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all duration-200 ${
                       feedbackType === 'anonymous'
                         ? 'border-green-500/50 bg-green-500/10 text-gray-200'
-                        : 'border-white/10 bg-[#0a0a0a] text-gray-400 hover:border-white/20 hover:bg-[#0f0f0f]'
+                        : 'border-white/10 bg-[#06101f] text-gray-400 hover:border-white/20 hover:bg-[#08142b]'
                     }`}
                   >
                     <MessageSquare size={14} />
@@ -125,7 +125,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all duration-200 ${
                       feedbackType === 'replyable'
                         ? 'border-green-500/50 bg-green-500/10 text-white'
-                        : 'border-white/10 bg-[#0a0a0a] text-gray-400 hover:border-white/20 hover:bg-[#0f0f0f]'
+                        : 'border-white/10 bg-[#06101f] text-gray-400 hover:border-white/20 hover:bg-[#08142b]'
                     }`}
                   >
                     <Mail size={14} />
@@ -147,7 +147,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full bg-[#0a0a0a] border-white/10 text-white placeholder-gray-500 pl-5 pr-5 text-sm hover:border-white/20 focus:border-green-500/50"
+                  className="w-full bg-[#06101f] border-white/10 text-white placeholder-gray-500 pl-5 pr-5 text-sm hover:border-white/20 focus:border-green-500/50"
                   required={feedbackType === 'replyable'}
                 />
               </div>
@@ -164,7 +164,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Tell us what you think..."
                 rows={6}
-                className="w-full px-4 py-3 bg-[#0a0a0a] border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-green-500/50 focus:border-transparent hover:border-white/20 resize-none transition-all"
+                className="w-full px-4 py-3 bg-[#06101f] border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-green-500/50 focus:border-transparent hover:border-white/20 resize-none transition-all"
                 required
               />
             </div>
