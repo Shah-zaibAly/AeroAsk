@@ -20,7 +20,7 @@ export interface SearchResult {
   cord_uid: string;
   /** Relative path to the JSON file */
   json_relpath: string;
-  /** URL to the original post (optional) */
+  /** URL to the original paper (optional) */
   url?: string;
   /** Publication date in ISO format (optional) */
   publish_time?: string;
