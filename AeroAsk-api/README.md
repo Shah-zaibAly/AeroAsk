@@ -3,7 +3,7 @@
 CS-250 Data Structures and Algorithms, Semester Project, Deliverables 2 and 3
 Class: BESE-2025
 
-**Group members:** [Name 1], [Name 2], [Name 3]
+**Group members:** Shahzaib Ali | Syed Muhammad Usman Shah | Hassan Ghazi
 
 This package contains the code that builds the **lexicon**, the **forward index** and the
 **inverted index** for our search engine over the **Aviation Stack Exchange** data dump.
