@@ -753,3 +753,32 @@
     opacity: 1 !important;
   }
 }
+/* ───────────────────────────────────────────────────────────────────────────
+   World map background (components/WorldMapBackground.tsx)
+   Append this to the bottom of app/globals.css.
+   The old .sky-bg / .cloud / .plane / .star rules are no longer used and can
+   be deleted.
+   ─────────────────────────────────────────────────────────────────────────── */
+.world-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.world-bg-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* Darkens the edges and the area behind the title/search so text stays legible */
+.world-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 38% at 50% 50%, rgba(3, 8, 20, 0.55), transparent 75%),
+    radial-gradient(ellipse 120% 100% at 50% 50%, transparent 45%, rgba(3, 8, 20, 0.78) 100%),
+    linear-gradient(180deg, rgba(3, 8, 20, 0.55) 0%, transparent 18%, transparent 85%, rgba(3, 8, 20, 0.6) 100%);
+}
