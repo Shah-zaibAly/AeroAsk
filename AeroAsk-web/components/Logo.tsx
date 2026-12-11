@@ -1,33 +1,23 @@
 // components/Logo.tsx
-import { Plane } from 'lucide-react';
+import AeroLogo from './AeroLogo';
 import { cn } from '@/lib/utils';
 
 interface LogoMarkProps {
-  /** Pixel size of the square badge */
+  /** Pixel size of the emblem */
   size?: number;
   className?: string;
 }
 
-/** Plane-in-a-badge mark used in the navbar, hero and About page. */
+/** AeroAsk emblem used in the navbar, hero and About page. */
 export function LogoMark({ size = 36, className }: LogoMarkProps) {
   return (
-    <span
+    <AeroLogo
+      size={size}
       className={cn(
-        'relative inline-flex items-center justify-center rounded-xl',
-        'bg-linear-to-br from-sky-400 to-blue-700 shadow-lg shadow-sky-500/30',
+        // soft glow only on the big hero version
+        size >= 64 && 'drop-shadow-[0_0_24px_rgba(56,189,248,0.45)]',
         className
       )}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <Plane
-        size={Math.round(size * 0.58)}
-        className="text-white -rotate-12"
-        strokeWidth={2.2}
-        fill="currentColor"
-      />
-      {/* runway-light beacon */}
-      <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-runway shadow-[0_0_8px_2px_rgba(251,191,36,0.7)]" />
-    </span>
+    />
   );
 }
