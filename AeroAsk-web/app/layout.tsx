@@ -3,7 +3,7 @@
 import type { Metadata } from 'next';
 import type { Viewport } from 'next';
 import SmoothScrollProvider from '@/components/SmoothScrollProvider';
-import SkyBackground from '@/components/SkyBackground';
+import WorldMapBackground from './(home)/components/WorldMapBackground';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-              <SkyBackground />
+        <WorldMapBackground />
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>
