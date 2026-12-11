@@ -18,13 +18,3 @@ if errorlevel 1 goto fail
 echo Building barrel_bench...
 g++ -std=c++17 -O2 -Iinclude scripts/barrel_bench.cpp -o barrel_bench
 if errorlevel 1 goto fail
-echo Building parse_check...
-g++ -std=c++17 -O2 -Iinclude scripts/parse_check.cpp -o parse_check
-if errorlevel 1 goto fail
-echo.
-echo BUILD OK
-exit /b 0
-:fail
-echo.
-echo BUILD FAILED - read the error above
-exit /b 1
