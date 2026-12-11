@@ -3,7 +3,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Wrench, Plus, BarChart3 } from 'lucide-react';
-import { SettingsMenu, InfoMenu, LogoMark } from '@/components';
+import { SettingsMenu, InfoMenu } from '@/components';
+import AeroLogo from '@/components/AeroLogo';
 import type { RecentSearch } from '../types';
 import type { VisitedLink } from '@/lib/types/shared';
 import { cn } from '@/lib/utils';
@@ -79,7 +80,7 @@ export function Navbar({
     <nav className="glass-card border-b border-sky-300/10 fixed top-0 left-0 right-0 z-50 animate-fade-in">
       <div className="max-w-310 mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between">
         <a className="flex items-center gap-2 sm:gap-2.5 font-bold text-white/90" href="/">
-          <LogoMark size={34} />
+          <AeroLogo size={38} />
           <span className="gradient-text text-lg sm:text-2xl">AeroAsk</span>
           <span className="hidden sm:inline text-gray-400 text-sm sm:text-base font-medium tracking-wide">Aviation Search</span>
         </a>

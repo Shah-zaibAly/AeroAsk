@@ -3,7 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import { PlaneTakeoff, PlaneLanding, Compass, CloudSun, Scale, Cog } from 'lucide-react';
-import { SearchBar, LogoMark } from '@/components';
+import { SearchBar } from '@/components';
+import AeroLogo from '@/components/AeroLogo';
 import { Footer } from '@/components';
 
 interface PreSearchViewProps {
@@ -66,8 +67,8 @@ export function PreSearchView({
     <div className="flex items-center justify-center min-h-screen">
       <div className="max-w-250 mx-auto px-4 sm:px-6 w-full mb-16 sm:mb-0">
         <div className="text-center mb-6 sm:mb-8">
-          <div className="flex justify-center mb-4 animate-fade-in-down opacity-0" style={{ animationDelay: '50ms' }}>
-            <LogoMark size={64} className="shadow-sky-400/40" />
+          <div className="flex justify-center mb-4 relative top-3 animate-fade-in-down opacity-0" style={{ animationDelay: '50ms' }}>
+            <AeroLogo size={88} className="drop-shadow-[0_0_24px_rgba(56,189,248,0.45)]" />
           </div>
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold mb-3 sm:mb-4 gradient-text tracking-tight animate-fade-in-down opacity-0" style={{ animationDelay: '100ms' }}>
             AeroAsk
