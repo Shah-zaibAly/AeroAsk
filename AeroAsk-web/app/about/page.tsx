@@ -7,9 +7,6 @@ import { ArrowLeft, Github, Linkedin, Mail } from 'lucide-react';
 import { Card } from '@/components/ui';
 import Footer from '@/components/Footer';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Team Data
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface TeamMember {
   name: string;
@@ -22,25 +19,25 @@ interface TeamMember {
 
 const teamMembers: TeamMember[] = [
   {
-    name: 'Shahzaib Ahmad',
+    name: 'Usman Bukhari',
     role: 'UI/UX Designer',
-    avatarUrl: '/images/team/shahzaib-ahmad.jpg',
-    github: 'https://github.com/ShahzaibAhmad05',
-    linkedin: 'https://www.linkedin.com/in/shahzaibahmad05/',
+    avatarUrl: '/images/team/usman-bukhari.png',
+    github: 'https://github.com/usmanbukhari90',
+    linkedin: 'https://www.linkedin.com/in/usman-bukhari-17b1443a7?utm_source=share_via&utm_content=profile&utm_medium=member_android',
   },
   {
-    name: 'Muhammad Ali',
+    name: 'Shahzaib Ali',
     role: 'DevOps Engineer',
-    avatarUrl: '/images/team/muhammad-ali.jpg',
-    github: 'https://github.com/muhammadali182-q',
-    linkedin: 'https://www.linkedin.com/in/muhammad-ali-b725a4326/',
+    avatarUrl: '/images/team/shahzaib-ali.jpeg',
+    github: 'https://github.com/Shah-zaibAly',
+    linkedin: 'https://github.com/Shah-zaibAly',
   },
   {
-    name: 'Shehroz Shoukat',
+    name: 'Hassan Ghazi',
     role: 'Backend Developer',
-    avatarUrl: '/images/team/shehroz-shoukat.jpg',
-    github: 'https://github.com/Shehroz06',
-    linkedin: 'https://www.linkedin.com/in/shehroz-shoukat-ali/',
+    avatarUrl: '/images/team/hassan-ghazi.jpeg',
+    github: 'https://github.com/hghazi24',
+    linkedin: 'https://github.com/hghazi24',
   },
 ];
 
@@ -51,9 +48,7 @@ const instructor = {
   institution: 'National University of Sciences & Technology (NUST)',
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Components
-// ─────────────────────────────────────────────────────────────────────────────
 
 function TeamMemberCard({ member }: { member: TeamMember }) {
   return (
@@ -117,9 +112,8 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Main Page
-// ─────────────────────────────────────────────────────────────────────────────
+
 
 export default function AboutPage() {
   return (
@@ -230,4 +224,4 @@ export default function AboutPage() {
       </div>
     </div>
   );
-}
+}
