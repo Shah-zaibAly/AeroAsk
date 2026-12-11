@@ -1,3 +1,16 @@
+// search_cli.cpp -- try the search engine from the command line (no server needed).
+//
+// Usage: search_cli <SEGMENT_DIR> [--json] [--page N] [--size N] [words ...]
+//   with words    : runs that one query and prints the results
+//   without words : interactive mode, type a query and press Enter (empty line or Ctrl+Z to quit)
+// Examples:
+//   search_cli data\segment stall warning
+//   search_cli data\segment --page 2 --size 5 angle of attack
+//   search_cli data\segment --json stall
+
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -23,26 +36,40 @@ static void print_human(aero::Engine& e, const aero::SearchResult& r) {
     }
 }
 
+static long rss_kb() {                     // memory in use (Linux only; skipped elsewhere)
+    std::ifstream f("/proc/self/status");
+    std::string line;
+    while (std::getline(f, line))
+        if (line.rfind("VmRSS:", 0) == 0) return std::atol(line.c_str() + 6);
+    return -1;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) { std::cerr << "Usage: search_cli <SEGMENT_DIR> [--json] [--page N] [--size N] [words ...]\n"; return 1; }
     std::string seg = argv[1];
-
+    bool json = false;
     uint32_t page = 1, size = 10;
     std::string query;
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
-        if (a == "--page" && i + 1 < argc) page = (uint32_t)std::atoi(argv[++i]);
+        if (a == "--json") json = true;
+        else if (a == "--page" && i + 1 < argc) page = (uint32_t)std::atoi(argv[++i]);
         else if (a == "--size" && i + 1 < argc) size = (uint32_t)std::atoi(argv[++i]);
         else { if (!query.empty()) query += " "; query += a; }
     }
 
     aero::Engine engine;
     std::string err;
+    auto t0 = std::chrono::steady_clock::now();
     if (!engine.load(seg, 16, err)) { std::cerr << "Cannot load the index: " << err << "\n"; return 1; }
+    double load_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    if (!json) std::cerr << "loaded " << engine.num_docs() << " documents, " << engine.num_terms()
+                         << " words in " << load_ms << " ms\n";
 
     auto run = [&](const std::string& q) {
         aero::SearchResult r = engine.search(q, page, size);
-        print_human(engine, r);
+        if (json) std::cout << engine.to_json(r) << "\n";
+        else print_human(engine, r);
     };
 
     if (!query.empty()) run(query);
@@ -51,6 +78,8 @@ int main(int argc, char** argv) {
         std::cerr << "type a query (empty line to quit)\n> ";
         while (std::getline(std::cin, line) && !line.empty()) { run(line); std::cerr << "> "; }
     }
-
+    long rss = rss_kb();
+    if (!json && rss > 0) std::cerr << "memory in use: " << rss / 1024 << " MB (barrels cached: "
+                                    << engine.store().cached_barrels() << ")\n";
     return 0;
 }
