@@ -36,6 +36,7 @@
 #include "barrel_store.hpp"
 #include "indexio.hpp"
 #include "textutil.hpp"
+#include "autocomplete.hpp"
 
 namespace aero {
 
@@ -156,6 +157,18 @@ public:
         }
         text_.open(seg / "text.bin", std::ios::binary);
         if (!text_) { err = "Cannot open text.bin"; return false; }
+
+        // autocomplete: trie over the lexicon, ranked by document frequency
+    std::vector<std::string> words(lexicon_.size());
+    std::vector<uint32_t> dfs(lexicon_.size());
+
+    for (const auto& kv : lexicon_) {
+    words[kv.second] = kv.first;
+    dfs[kv.second] = store_.df(kv.second);
+    }
+
+    ac_.build(words, dfs);
+
         return true;
     }
 
@@ -278,6 +291,8 @@ public:
     }
 
 private:
+
+    Autocomplete ac_;
     struct TermList {
         uint32_t id = 0;
         uint32_t df = 0;
