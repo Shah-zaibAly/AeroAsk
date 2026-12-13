@@ -221,7 +221,10 @@ public:
                               });
             r.hits.assign(hits.begin() + (std::ptrdiff_t)begin, hits.begin() + (std::ptrdiff_t)end);
         }
-        r.search_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+       r.search_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+
+        if (r.found > 0) ac_.record_query(query);
+
         return r;
     }
 
