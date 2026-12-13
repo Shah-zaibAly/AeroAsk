@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -25,6 +26,51 @@ public:
 
     size_t node_count() const { return nodes_.size(); }
 
+    // input = everything the user has typed so far.
+    std::vector<std::string> suggest(const std::string& input, size_t k = 5) const {
+        std::vector<std::string> out;
+        std::string s = lower(input);
+        size_t cut = s.size();
+
+        while (cut > 0 && std::isalnum((unsigned char)s[cut - 1])) cut--;
+
+        std::string head = s.substr(0, cut);
+        head.erase(0, head.find_first_not_of(' '));
+
+        std::string part = s.substr(cut);
+
+        // lexicon words that start with the last word
+        if (!part.empty()) {
+            uint32_t v = 0;
+            bool ok = true;
+
+            for (char c : part) {
+                uint32_t n = nodes_[v].child;
+
+                while (n && nodes_[n].c != c) n = nodes_[n].sibling;
+
+                if (!n) {
+                    ok = false;
+                    break;
+                }
+
+                v = n;
+            }
+
+            if (ok)
+                for (size_t i = 0; i < nodes_[v].n && out.size() < k; i++) {
+                    std::string cand = head + words_[nodes_[v].top[i]];
+
+                    if (std::find(out.begin(), out.end(), cand) == out.end())
+                        out.push_back(cand);
+                }
+        }
+
+        if (out.size() > k) out.resize(k);
+
+        return out;
+    }
+
 private:
     struct Node {
         char c = 0;
@@ -34,6 +80,11 @@ private:
         uint8_t n = 0;
         uint32_t top[TOP] = {0, 0, 0, 0, 0};
     };
+
+    static std::string lower(std::string s) {
+        for (char& c : s) c = (char)std::tolower((unsigned char)c);
+        return s;
+    }
 
     void insert(uint32_t w) {
         uint32_t cur = 0;
