@@ -25,3 +25,24 @@ public:
         std::unique_lock<std::mutex> lk(m_);
         if (--readers_ == 0) cv_.notify_all();
     }
+     void lock() {
+        std::unique_lock<std::mutex> lk(m_);
+        ++waiting_writers_;
+        cv_.wait(lk, [&] { return !writing_ && readers_ == 0; });
+        --waiting_writers_;
+        writing_ = true;
+    }
+    void unlock() {
+        { std::lock_guard<std::mutex> lk(m_); writing_ = false; }
+        cv_.notify_all();
+    }
+
+private:
+    std::mutex m_;
+    std::condition_variable cv_;
+    int readers_ = 0;
+    int waiting_writers_ = 0;
+    bool writing_ = false;
+};
+
+} // namespace aero
