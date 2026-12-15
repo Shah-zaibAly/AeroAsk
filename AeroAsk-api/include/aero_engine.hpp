@@ -76,3 +76,50 @@ struct DocMeta {
     bool     user_added = false;  // true for documents added through the engine
     std::string owner, license, tags;   // tags are space separated
 };
+
+// All the numbers that decide the ranking. Change them, rerun a few queries, compare.
+struct RankWeights {
+    double k1 = 1.2;        // BM25: how fast repeating a word stops helping
+    double b = 0.75;        // BM25: how much long documents are penalised
+    double votes = 0.15;    // boost per ln(1 + votes)
+    double views = 0.05;    // boost per ln(1 + views)
+    double recency = 0.10;  // newest post gets +10%, oldest +0%
+};
+
+struct Hit {
+    uint32_t doc = 0;
+    double score = 0;       // final score = bm25 * boost
+    double bm25 = 0;
+};
+
+struct SearchResult {
+    std::string query;
+    std::vector<std::string> terms;     // known words that were searched
+    std::vector<std::string> unknown;   // words that are not in the lexicon
+    std::string matched = "none";       // "all" = every word matched, "any" = OR fallback, "none"
+    uint64_t found = 0;                 // total matches (not just this page)
+    uint32_t page = 1, size = 10;
+    double search_ms = 0;
+    std::vector<Hit> hits;              // only the hits of the requested page
+};
+
+// A document that is about to be added (read from JSON, a text file or the manual form).
+struct NewDoc {
+    std::string title, body;            // body = plain text
+    std::vector<std::string> tags;
+    uint32_t type = 1;                  // 1 = question, 2 = answer
+    int32_t votes = 0;
+    uint32_t views = 0, answers = 0, comments = 0;
+    int32_t created_days = 0;
+    std::string owner = "added by user";
+    std::string license = "user-added";
+};
+
+struct AddResult {
+    bool ok = false;
+    std::string error;
+    uint32_t added = 0;
+    std::vector<uint32_t> doc_ids;
+    double ms = 0;                      // time to index the documents
+    uint32_t total_documents = 0;
+};
