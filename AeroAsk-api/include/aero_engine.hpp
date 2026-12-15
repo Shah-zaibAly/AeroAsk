@@ -29,7 +29,7 @@
 //     starts, so added documents survive a restart.
 //
 // Files read (all in the segment folder): terms.bin, docs.bin, stats.bin, postmeta.bin, text.bin, barrels/, added.jsonl.
- 
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -44,7 +44,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
- 
+
 #include "autocomplete.hpp"
 #include "aviation_parser.hpp"
 #include "barrel_store.hpp"
@@ -53,12 +53,12 @@
 #include "mini_json.hpp"
 #include "rw_lock.hpp"
 #include "textutil.hpp"
- 
+
 namespace aero {
- 
+
 namespace fs = std::filesystem;
 using barrels::Posting;
- 
+
 // What we remember about each document (loaded from postmeta.bin, or created when a document is added).
 struct DocMeta {
     uint32_t post_id = 0;
@@ -230,7 +230,8 @@ public:
     uint32_t num_added() const { return num_docs() - main_docs_; }
     uint32_t num_terms() const { return main_terms_ + (uint32_t)delta_lex_.size(); }
     barrels::BarrelStore& store() { return store_; }
- // ================================================================ search
+
+    // ================================================================ search
     SearchResult search(const std::string& query, uint32_t page = 1, uint32_t size = 10) {
         auto t0 = std::chrono::steady_clock::now();
         std::shared_lock<WriterPriorityLock> lock(rw_);            // many searches may run together
@@ -404,6 +405,7 @@ public:
         std::string o;
         o += "{\"query\":"; json_str(o, r.query);
         o += ",\"page\":" + std::to_string(r.page) + ",\"size\":" + std::to_string(r.size);
+        o += ",\"k\":" + std::to_string(r.size) + ",\"segments\":1";          // old field names, kept for the web UI
         o += ",\"found\":" + std::to_string(r.found);
         o += ",\"matched\":"; json_str(o, r.matched);
         o += ",\"terms\":"; json_array(o, r.terms);
@@ -429,6 +431,11 @@ public:
             o += ",\"license\":"; json_str(o, m.license);
             o += ",\"url\":"; json_str(o, url_of(m));
             o += ",\"added\":"; o += m.user_added ? "true" : "false";
+            // legacy aliases (the first web UI was written for the old backend); remove once the web types use the fields above
+            o += std::string(",\"cord_uid\":\"") + (m.type == 1 ? "q" : "a") + std::to_string(m.post_id) + "\"";
+            o += ",\"segment\":\"main\",\"json_relpath\":\"\"";
+            o += ",\"publish_time\":"; json_str(o, days_to_date(m.created_days));
+            o += ",\"author\":"; json_str(o, m.owner);
             o += "}";
         }
         o += "\n],\"cached\":false";
@@ -741,7 +748,8 @@ private:
         d.created_days = today_days();
         return true;
     }
-     // ---------------------------------------------------------------- text and JSON helpers
+
+    // ---------------------------------------------------------------- text and JSON helpers
     std::string read_body(const DocMeta& m) {
         if (m.user_added) return delta_body_[(size_t)m.text_off];
         std::lock_guard<std::mutex> lock(text_mutex_);
@@ -844,4 +852,3 @@ private:
 };
 
 } // namespace aero
-
