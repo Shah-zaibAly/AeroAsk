@@ -24,6 +24,14 @@ if errorlevel 1 goto fail
 echo Building add_cli...
 g++ -std=c++17 -O2 -pthread -Iinclude scripts/add_cli.cpp -o add_cli
 if errorlevel 1 goto fail
+if not exist third_party\httplib.h goto noserver
+echo Building aeroserver...
+g++ -std=c++17 -O2 -pthread -D_WIN32_WINNT=0x0A00 -Iinclude -Ithird_party src/AeroServer.cpp -o aeroserver -lws2_32
+if errorlevel 1 goto fail
+goto serverdone
+:noserver
+echo (skipping aeroserver: run get_httplib.bat first to download third_party\httplib.h)
+:serverdone
 echo Building parse_check...
 g++ -std=c++17 -O2 -Iinclude scripts/parse_check.cpp -o parse_check
 if errorlevel 1 goto fail
