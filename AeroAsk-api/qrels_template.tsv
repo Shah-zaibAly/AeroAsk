@@ -1,0 +1,4 @@
+# Format: query<TAB>comma-separated relevant AeroAsk docIds
+# Replace these examples with relevance judgments from your own test set.
+stall warning	12,45,91
+landing gear problem	7,19

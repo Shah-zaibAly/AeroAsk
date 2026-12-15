@@ -1,6 +1,6 @@
 // AeroServer.cpp -- the HTTP API of AeroAsk. Connects the web app to the search engine core.
 //
-// Usage: aeroserver <SEGMENT_DIR> [port=8080] [cache_barrels=16]
+// Usage: aeroserver <SEGMENT_DIR> [port=8080] [cache_barrels=16] [embeddings.vec]
 //
 // Routes (the API contract in docs/PLAN.md):
 //   GET  /api/health                        -> { ok, segments, documents, added }
@@ -26,6 +26,7 @@
 #include "httplib.h"
 
 #include "aero_engine.hpp"
+#include "semantic_search.hpp"
 
 static const size_t MAX_BODY = 20 * 1024 * 1024;        // largest accepted upload: 20 MB
 
@@ -58,7 +59,7 @@ static const char* json_string_field(const aero::JsonValue& v, const char* key, 
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2) { std::cerr << "Usage: aeroserver <SEGMENT_DIR> [port=8080] [cache_barrels=16]\n"; return 1; }
+    if (argc < 2) { std::cerr << "Usage: aeroserver <SEGMENT_DIR> [port=8080] [cache_barrels=16] [embeddings.vec]\n"; return 1; }
     int port = argc > 2 ? std::atoi(argv[2]) : 8080;
     size_t cache = argc > 3 ? (size_t)std::atoi(argv[3]) : 16;
 
@@ -69,6 +70,26 @@ int main(int argc, char** argv) {
     double load_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::cout << "AeroAsk engine loaded: " << engine.num_docs() << " documents (" << engine.num_added() << " added), "
               << engine.num_terms() << " words in " << load_s << " s\n";
+
+    // Optional semantic model. BM25 remains available if no model is supplied.
+    aero::SemanticSearch semantic_search;
+    bool semantic_ready = false;
+    if (argc > 4) {
+        std::string semantic_error;
+        auto semantic_t0 = std::chrono::steady_clock::now();
+        semantic_ready = semantic_search.load(argv[1], argv[4], semantic_error);
+        double semantic_load_ms = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - semantic_t0).count();
+        if (semantic_ready) {
+            std::cout << "Semantic vectors loaded: " << semantic_search.loaded_vectors()
+                      << " (" << semantic_search.dimensions() << " dimensions) in "
+                      << semantic_load_ms << " ms\n";
+        } else {
+            std::cerr << "Semantic search disabled: " << semantic_error << "\n";
+        }
+    } else {
+        std::cout << "No embedding file supplied; semantic endpoint will return 503.\n";
+    }
 
     // feedback: one JSON object per line in feedback.jsonl; the last 10 are kept in memory for /api/stats
     std::string feedback_path = (std::filesystem::path(argv[1]) / "feedback.jsonl").string();
@@ -117,6 +138,31 @@ int main(int argc, char** argv) {
         searches++;
         search_us_total += (uint64_t)(r.search_ms * 1000);
         res.set_content(engine.to_json(r), "application/json; charset=utf-8");
+    });
+
+    // Hybrid BM25 + embedding query expansion endpoint.
+    svr.Get("/api/semantic_search", [&](const httplib::Request& req, httplib::Response& res) {
+        std::string q = req.get_param_value("q");
+        if (q.empty() || q.size() > 500) {
+            res.status = 400;
+            res.set_content(json_error("missing or too long q parameter"), "application/json; charset=utf-8");
+            return;
+        }
+        if (!semantic_ready) {
+            res.status = 503;
+            res.set_content(json_error("semantic model is not loaded; pass an embeddings .vec file as the fourth server argument"),
+                            "application/json; charset=utf-8");
+            return;
+        }
+        int page = req.has_param("page") ? std::atoi(req.get_param_value("page").c_str()) : 1;
+        std::string sz = req.has_param("size") ? req.get_param_value("size") : "10";
+        int size = std::atoi(sz.c_str());
+        auto result = semantic_search.search(engine, q,
+            page < 1 ? 1u : static_cast<uint32_t>(page),
+            size < 1 ? 10u : static_cast<uint32_t>(size));
+        searches++;
+        search_us_total += static_cast<uint64_t>(result.search_ms * 1000);
+        res.set_content(engine.to_json(result), "application/json; charset=utf-8");
     });
 
     svr.Get("/api/suggest", [&](const httplib::Request& req, httplib::Response& res) {
