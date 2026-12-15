@@ -83,3 +83,44 @@ private:
         }
         return fail("unexpected character");
     }
+
+     bool object(JsonValue& v, int depth) {
+        v.type = JsonValue::Object;
+        pos_++;                                           // {
+        skip_ws();
+        if (pos_ < s_.size() && s_[pos_] == '}') { pos_++; return true; }
+        while (true) {
+            skip_ws();
+            if (pos_ >= s_.size() || s_[pos_] != '"') return fail("expected a key");
+            std::string key;
+            if (!string(key)) return false;
+            skip_ws();
+            if (pos_ >= s_.size() || s_[pos_] != ':') return fail("expected ':'");
+            pos_++;
+            skip_ws();
+            JsonValue child;
+            if (!value(child, depth + 1)) return false;
+            v.obj.emplace_back(std::move(key), std::move(child));
+            skip_ws();
+            if (pos_ < s_.size() && s_[pos_] == ',') { pos_++; continue; }
+            if (pos_ < s_.size() && s_[pos_] == '}') { pos_++; return true; }
+            return fail("expected ',' or '}'");
+        }
+    }
+
+    bool array(JsonValue& v, int depth) {
+        v.type = JsonValue::Array;
+        pos_++;                                           // [
+        skip_ws();
+        if (pos_ < s_.size() && s_[pos_] == ']') { pos_++; return true; }
+        while (true) {
+            skip_ws();
+            JsonValue child;
+            if (!value(child, depth + 1)) return false;
+            v.arr.push_back(std::move(child));
+            skip_ws();
+            if (pos_ < s_.size() && s_[pos_] == ',') { pos_++; continue; }
+            if (pos_ < s_.size() && s_[pos_] == ']') { pos_++; return true; }
+            return fail("expected ',' or ']'");
+        }
+    }
