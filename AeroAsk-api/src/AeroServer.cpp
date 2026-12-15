@@ -165,6 +165,23 @@ int main(int argc, char** argv) {
         res.set_content(engine.to_json(result), "application/json; charset=utf-8");
     });
 
+    // Full text of one post, e.g. /api/document?cord_uid=q49596 (used by the AI summary in the web app).
+    svr.Get("/api/document", [&](const httplib::Request& req, httplib::Response& res) {
+        std::string id = req.get_param_value("cord_uid");
+        if (id.empty() || id.size() > 20) {
+            res.status = 400;
+            res.set_content(json_error("missing or invalid cord_uid parameter"), "application/json; charset=utf-8");
+            return;
+        }
+        std::string doc = engine.document_json(id);
+        if (doc.empty()) {
+            res.status = 404;
+            res.set_content(json_error("document not found"), "application/json; charset=utf-8");
+            return;
+        }
+        res.set_content(doc, "application/json; charset=utf-8");
+    });
+
     svr.Get("/api/suggest", [&](const httplib::Request& req, httplib::Response& res) {
         std::string q = req.get_param_value("q");
         int k = req.has_param("k") ? std::atoi(req.get_param_value("k").c_str()) : 5;
