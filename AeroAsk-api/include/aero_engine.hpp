@@ -475,3 +475,66 @@ private:
         double idf = 0;
         std::vector<Posting> postings;
     };
+
+    // A new document after tokenizing: its words with weighted counts, in order of first appearance.
+    struct Prepared {
+        NewDoc doc;
+        std::vector<std::pair<std::string, uint32_t>> terms;
+        uint32_t len = 0;
+    };
+
+    // ---------------------------------------------------------------- scoring
+    double term_score(const TermList& tl, uint32_t tf, uint32_t doc) const {
+        double dl = doc_len_[doc];
+        double denom = tf + weights.k1 * (1.0 - weights.b + weights.b * dl / avgdl_);
+        return tl.idf * (double(tf) * (weights.k1 + 1.0)) / denom;
+    }
+
+    double boost(uint32_t doc) const {
+        const DocMeta& m = meta_[doc];
+        double v = 1.0 + weights.votes * std::log1p((double)std::max(0, m.votes));
+        double w = 1.0 + weights.views * std::log1p((double)m.views);
+        double rec = 1.0 + weights.recency *
+                     std::min(1.0, std::max(0.0, double(m.created_days - min_days_) / double(max_days_ - min_days_)));
+        return v * w * rec;
+    }
+
+    std::vector<Hit> intersect_and_score(std::vector<TermList>& lists) const {
+        std::vector<size_t> order(lists.size());
+        for (size_t i = 0; i < order.size(); i++) order[i] = i;
+        std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+            return lists[a].postings.size() < lists[b].postings.size();
+        });
+        const TermList& first = lists[order[0]];
+        std::vector<size_t> pos(order.size(), 0);
+        std::vector<Hit> hits;
+        for (const Posting& p : first.postings) {
+            bool ok = true, exhausted = false;
+            double bm = term_score(first, p.tf, p.doc);
+            for (size_t k = 1; k < order.size(); k++) {
+                const std::vector<Posting>& L = lists[order[k]].postings;
+                pos[k] = (size_t)(std::lower_bound(L.begin() + (std::ptrdiff_t)pos[k], L.end(), p.doc,
+                                 [](const Posting& a, uint32_t d) { return a.doc < d; }) - L.begin());
+                if (pos[k] == L.size()) { exhausted = true; ok = false; break; }
+                if (L[pos[k]].doc != p.doc) { ok = false; break; }
+                bm += term_score(lists[order[k]], L[pos[k]].tf, p.doc);
+            }
+            if (exhausted) break;
+            if (ok) hits.push_back(Hit{p.doc, bm * boost(p.doc), bm});
+        }
+        return hits;
+    }
+
+    std::vector<Hit> union_and_score(const std::vector<TermList>& lists) const {
+        std::vector<double> acc(num_docs(), 0.0);
+        std::vector<uint32_t> touched;
+        for (const TermList& tl : lists)
+            for (const Posting& p : tl.postings) {
+                if (acc[p.doc] == 0.0) touched.push_back(p.doc);
+                acc[p.doc] += term_score(tl, p.tf, p.doc);
+            }
+        std::vector<Hit> hits;
+        hits.reserve(touched.size());
+        for (uint32_t d : touched) hits.push_back(Hit{d, acc[d] * boost(d), acc[d]});
+        return hits;
+    }
