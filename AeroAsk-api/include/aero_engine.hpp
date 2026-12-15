@@ -232,3 +232,62 @@ public:
     uint32_t num_added() const { return num_docs() - main_docs_; }
     uint32_t num_terms() const { return main_terms_ + (uint32_t)delta_lex_.size(); }
     barrels::BarrelStore& store() { return store_; }
+ // ================================================================ search
+    SearchResult search(const std::string& query, uint32_t page = 1, uint32_t size = 10) {
+        auto t0 = std::chrono::steady_clock::now();
+        std::shared_lock<WriterPriorityLock> lock(rw_);            // many searches may run together
+        SearchResult r;
+        r.query = query;
+        r.page = page < 1 ? 1 : page;
+        r.size = size < 1 ? 1 : (size > 100 ? 100 : size);
+
+        // 1-3. words -> ids -> posting lists (barrels + documents added later)
+        std::vector<TermList> lists;
+        std::unordered_set<std::string> seen;
+        for (const std::string& w : tokenize(query)) {
+            if (w.size() < 2 || is_stopword(w)) continue;
+            if (!seen.insert(w).second) continue;
+            uint32_t id = 0;
+            bool known = false;
+            auto it = lexicon_.find(w);
+            if (it != lexicon_.end()) { id = it->second; known = true; }
+            else {
+                auto jt = delta_lex_.find(w);
+                if (jt != delta_lex_.end()) { id = jt->second; known = true; }
+            }
+            if (!known) { r.unknown.push_back(w); continue; }
+            TermList tl;
+            tl.id = id;
+            if (id < main_terms_ && store_.df(id) > 0) store_.get(id, tl.postings);      // barrels
+            auto dp = delta_post_.find(id);                                              // added documents
+            if (dp != delta_post_.end()) tl.postings.insert(tl.postings.end(), dp->second.begin(), dp->second.end());
+            tl.df = (uint32_t)tl.postings.size();
+            tl.idf = std::log(1.0 + (double(num_docs()) - tl.df + 0.5) / (tl.df + 0.5));
+            r.terms.push_back(w);
+            lists.push_back(std::move(tl));
+        }
+
+        // 4. AND first, OR as fallback
+        std::vector<Hit> hits;
+        if (!lists.empty() && r.unknown.empty()) hits = intersect_and_score(lists);
+        if (!hits.empty()) r.matched = "all";
+        else if (!lists.empty()) {
+            hits = union_and_score(lists);
+            if (!hits.empty()) r.matched = "any";
+        }
+
+        // 6. page
+        r.found = hits.size();
+        size_t begin = (size_t)(r.page - 1) * r.size;
+        if (begin < hits.size()) {
+            size_t end = std::min(hits.size(), begin + r.size);
+            std::partial_sort(hits.begin(), hits.begin() + (std::ptrdiff_t)end, hits.end(),
+                              [](const Hit& a, const Hit& b) {
+                                  return a.score != b.score ? a.score > b.score : a.doc < b.doc;
+                              });
+            r.hits.assign(hits.begin() + (std::ptrdiff_t)begin, hits.begin() + (std::ptrdiff_t)end);
+        }
+        r.search_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        if (r.found > 0) ac_.record_query(query);       // "query patterns" for autocomplete
+        return r;
+    }
