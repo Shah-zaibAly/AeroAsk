@@ -111,3 +111,84 @@ public:
     }
 
 
+    // Remember a query that found results (called by the engine after a successful search).
+    void record_query(const std::string& query) {
+        std::string q = trim(lower(query));
+        if (q.empty() || q.size() > 120) return;
+        std::lock_guard<std::mutex> lock(m_);
+        if (history_.size() >= 5000 && history_.find(q) == history_.end()) return;   // cap the memory
+        history_[q]++;
+    }
+
+private:
+    struct Node {
+        char c = 0;
+        uint32_t child = 0;                 // first child (0 = none; the root is never a child)
+        uint32_t sibling = 0;               // next node with the same parent
+        int32_t word = -1;                  // index of the word that ends exactly here
+        uint8_t n = 0;                      // how many of top[] are filled
+        uint32_t top[TOP] = {0, 0, 0, 0, 0};
+    };
+
+    static std::string lower(std::string s) {
+        for (char& c : s) c = (char)std::tolower((unsigned char)c);
+        return s;
+    }
+    static std::string trim(const std::string& s) {
+        size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
+        return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+    }
+
+    void insert(uint32_t w) {
+        uint32_t cur = 0;
+        for (char c : words_[w]) {
+            uint32_t n = nodes_[cur].child;
+            while (n && nodes_[n].c != c) n = nodes_[n].sibling;
+            if (!n) {
+                nodes_.emplace_back();
+                n = (uint32_t)nodes_.size() - 1;
+                nodes_[n].c = c;
+                nodes_[n].sibling = nodes_[cur].child;
+                nodes_[cur].child = n;
+            }
+            cur = n;
+        }
+        nodes_[cur].word = (int32_t)w;
+    }
+
+    void update_top(uint32_t v, uint32_t w) {                 // offer word w to node v's best list
+        std::vector<uint32_t> cand(nodes_[v].top, nodes_[v].top + nodes_[v].n);
+        cand.push_back(w);
+        std::sort(cand.begin(), cand.end(), [&](uint32_t a, uint32_t b) { return better(a, b); });
+        if (cand.size() > TOP) cand.resize(TOP);
+        nodes_[v].n = (uint8_t)cand.size();
+        for (size_t i = 0; i < cand.size(); i++) nodes_[v].top[i] = cand[i];
+    }
+
+    bool better(uint32_t a, uint32_t b) const {      // higher document frequency first, then alphabetical
+        return df_[a] != df_[b] ? df_[a] > df_[b] : words_[a] < words_[b];
+    }
+
+    // Post-order: a node's best words = best of (its own word, the best words of its children).
+    void fill_top(uint32_t v) {
+        std::vector<uint32_t> cand;
+        if (nodes_[v].word >= 0) cand.push_back((uint32_t)nodes_[v].word);
+        for (uint32_t c = nodes_[v].child; c; c = nodes_[c].sibling) {
+            fill_top(c);
+            for (size_t i = 0; i < nodes_[c].n; i++) cand.push_back(nodes_[c].top[i]);
+        }
+        std::sort(cand.begin(), cand.end(), [&](uint32_t a, uint32_t b) { return better(a, b); });
+        if (cand.size() > TOP) cand.resize(TOP);
+        nodes_[v].n = (uint8_t)cand.size();
+        for (size_t i = 0; i < cand.size(); i++) nodes_[v].top[i] = cand[i];
+    }
+
+    std::vector<Node> nodes_;
+    std::vector<std::string> words_;
+    std::vector<uint32_t> df_;
+    mutable std::mutex m_;
+    std::unordered_map<std::string, uint32_t> history_;
+};
+
+} // namespace aero
+
