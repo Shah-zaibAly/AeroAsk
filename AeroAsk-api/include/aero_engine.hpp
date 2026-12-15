@@ -356,3 +356,122 @@ public:
         d.created_days = today_days();
         return add_documents(std::vector<NewDoc>{d}, true);
     }
+
+    // The common path of all three formats. persist = write the documents to added.jsonl.
+    AddResult add_documents(const std::vector<NewDoc>& docs, bool persist) {
+        auto t0 = std::chrono::steady_clock::now();
+        AddResult res;
+        if (docs.empty()) { res.error = "no documents found"; return res; }
+        if (docs.size() > 1000) { res.error = "too many documents at once (limit 1000)"; return res; }
+
+        // 1. SLOW PART, no lock: tokenize and count the words of every document.
+        std::vector<Prepared> prepared;
+        prepared.reserve(docs.size());
+        for (const NewDoc& d : docs) {
+            Prepared p;
+            if (!prepare(d, p, res.error)) return res;
+            prepared.push_back(std::move(p));
+        }
+
+        // 2. FAST PART, short exclusive lock: append to the delta index.
+        {
+            std::unique_lock<WriterPriorityLock> lock(rw_);
+            for (Prepared& p : prepared) res.doc_ids.push_back(append_prepared(p));
+            res.total_documents = num_docs();
+        }
+
+        if (persist) log_documents(docs);
+        res.added = (uint32_t)docs.size();
+        res.ok = true;
+        res.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        return res;
+    }
+
+    // JSON answer for POST /api/add_document
+    static std::string add_result_json(const AddResult& r) {
+        std::string o = "{\"ok\":";
+        o += r.ok ? "true" : "false";
+        if (!r.ok) { o += ",\"error\":"; json_str(o, r.error); o += "}"; return o; }
+        o += ",\"added\":" + std::to_string(r.added);
+        o += ",\"docIds\":[";
+        for (size_t i = 0; i < r.doc_ids.size(); i++) { if (i) o += ","; o += std::to_string(r.doc_ids[i]); }
+        o += "],\"indexing_ms\":" + fmt(r.ms, 3) + ",\"total_documents\":" + std::to_string(r.total_documents) + "}";
+        return o;
+    }
+
+    // ================================================================ JSON for search results (the API contract in docs/PLAN.md)
+    std::string to_json(const SearchResult& r) {
+        auto t0 = std::chrono::steady_clock::now();
+        std::shared_lock<WriterPriorityLock> lock(rw_);
+        std::string o;
+        o += "{\"query\":"; json_str(o, r.query);
+        o += ",\"page\":" + std::to_string(r.page) + ",\"size\":" + std::to_string(r.size);
+        o += ",\"found\":" + std::to_string(r.found);
+        o += ",\"matched\":"; json_str(o, r.matched);
+        o += ",\"terms\":"; json_array(o, r.terms);
+        o += ",\"unknown_terms\":"; json_array(o, r.unknown);
+        o += ",\"results\":[";
+        for (size_t i = 0; i < r.hits.size(); i++) {
+            const Hit& h = r.hits[i];
+            const DocMeta& m = meta_[h.doc];
+            if (i) o += ",";
+            o += "\n{\"docId\":" + std::to_string(h.doc);
+            o += ",\"postId\":" + std::to_string(m.post_id);
+            o += std::string(",\"type\":\"") + (m.type == 1 ? "question" : "answer") + "\"";
+            o += ",\"parentId\":" + std::to_string(m.parent_id);
+            o += ",\"title\":"; json_str(o, titles_[h.doc]);
+            o += ",\"snippet\":"; json_str(o, make_snippet(read_body(m), r.terms));
+            o += ",\"score\":" + fmt(h.score, 4);
+            o += ",\"votes\":" + std::to_string(m.votes);
+            o += ",\"views\":" + std::to_string(m.views);
+            o += ",\"answers\":" + std::to_string(m.answers);
+            o += ",\"created\":"; json_str(o, days_to_date(m.created_days));
+            o += ",\"tags\":"; json_array(o, split_words(m.tags));
+            o += ",\"owner\":"; json_str(o, m.owner);
+            o += ",\"license\":"; json_str(o, m.license);
+            o += ",\"url\":"; json_str(o, url_of(m));
+            o += ",\"added\":"; o += m.user_added ? "true" : "false";
+            o += "}";
+        }
+        o += "\n],\"cached\":false";
+        double build_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        o += ",\"search_time_ms\":" + fmt(r.search_ms, 3);
+        o += ",\"total_time_ms\":" + fmt(r.search_ms + build_ms, 3) + "}";
+        return o;
+    }
+
+    // helpers for the command-line tools (NOT safe to call while another thread adds documents)
+    const DocMeta& meta(uint32_t doc) const { return meta_[doc]; }
+    const std::string& title(uint32_t doc) const { return titles_[doc]; }
+    std::string snippet(uint32_t doc, const std::vector<std::string>& terms) {
+        return make_snippet(read_body(meta_[doc]), terms);
+    }
+    static std::string url_of(const DocMeta& m) {
+        if (m.user_added) return "";                   // added documents have no page on Stack Exchange
+        return std::string("https://aviation.stackexchange.com/") + (m.type == 1 ? "q/" : "a/") + std::to_string(m.post_id);
+    }
+    static std::string days_to_date(int32_t z) {       // days since 1970-01-01 -> "YYYY-MM-DD"
+        if (z <= 0) return "";
+        z += 719468;
+        int era = (z >= 0 ? z : z - 146096) / 146097;
+        unsigned doe = (unsigned)(z - era * 146097);
+        unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        int y = (int)yoe + era * 400;
+        unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        unsigned mp = (5 * doy + 2) / 153;
+        unsigned d = doy - (153 * mp + 2) / 5 + 1;
+        unsigned m = mp < 10 ? mp + 3 : mp - 9;
+        if (m <= 2) y++;
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%04d-%02u-%02u", y, m, d);
+        return buf;
+    }
+    static int32_t today_days() { return (int32_t)(std::time(nullptr) / 86400); }
+
+private:
+    struct TermList {
+        uint32_t id = 0;
+        uint32_t df = 0;
+        double idf = 0;
+        std::vector<Posting> postings;
+    };
