@@ -1,3 +1,4 @@
+
 #pragma once
 // barrel_store.hpp -- LOADS barrels on demand.
 //
