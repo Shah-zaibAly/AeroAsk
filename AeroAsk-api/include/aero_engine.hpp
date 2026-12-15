@@ -445,6 +445,48 @@ public:
         return o;
     }
 
+    // ================================================================ one full document (used by the AI summary)
+    // JSON for GET /api/document?cord_uid=q123 (q = question, a = answer, then the post id).
+    // Returns an empty string when there is no such post. The body is cut to max_chars bytes.
+    std::string document_json(const std::string& cord_uid, size_t max_chars = 20000) {
+        if (cord_uid.size() < 2 || (cord_uid[0] != 'q' && cord_uid[0] != 'a')) return "";
+        for (size_t i = 1; i < cord_uid.size(); i++)
+            if (cord_uid[i] < '0' || cord_uid[i] > '9') return "";
+        if (cord_uid.size() > 11) return "";
+        uint32_t type = cord_uid[0] == 'q' ? 1u : 2u;
+        uint64_t pid = std::stoull(cord_uid.substr(1));
+        std::shared_lock<WriterPriorityLock> lock(rw_);
+        for (uint32_t d = 0; d < (uint32_t)meta_.size(); d++) {
+            const DocMeta& m = meta_[d];
+            if (m.post_id != pid || m.type != type) continue;
+            std::string body = read_body(m);
+            bool truncated = false;
+            if (body.size() > max_chars) {
+                size_t end = max_chars;
+                while (end > 0 && (static_cast<unsigned char>(body[end]) & 0xC0) == 0x80) end--;   // keep UTF-8 whole
+                body.resize(end);
+                truncated = true;
+            }
+            std::string o;
+            o += "{\"ok\":true,\"docId\":" + std::to_string(d);
+            o += ",\"postId\":" + std::to_string(m.post_id);
+            o += std::string(",\"type\":\"") + (m.type == 1 ? "question" : "answer") + "\"";
+            o += ",\"parentId\":" + std::to_string(m.parent_id);
+            o += ",\"cord_uid\":"; json_str(o, cord_uid);
+            o += ",\"title\":"; json_str(o, titles_[d]);
+            o += ",\"body\":"; json_str(o, body);
+            o += ",\"truncated\":"; o += truncated ? "true" : "false";
+            o += ",\"votes\":" + std::to_string(m.votes);
+            o += ",\"created\":"; json_str(o, days_to_date(m.created_days));
+            o += ",\"tags\":"; json_array(o, split_words(m.tags));
+            o += ",\"owner\":"; json_str(o, m.owner);
+            o += ",\"url\":"; json_str(o, url_of(m));
+            o += "}";
+            return o;
+        }
+        return "";
+    }
+
     // helpers for the command-line tools (NOT safe to call while another thread adds documents)
     const DocMeta& meta(uint32_t doc) const { return meta_[doc]; }
     const std::string& title(uint32_t doc) const { return titles_[doc]; }
