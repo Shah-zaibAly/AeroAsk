@@ -743,3 +743,107 @@ private:
         d.created_days = today_days();
         return true;
     }
+     // ---------------------------------------------------------------- text and JSON helpers
+    std::string read_body(const DocMeta& m) {
+        if (m.user_added) return delta_body_[(size_t)m.text_off];
+        std::lock_guard<std::mutex> lock(text_mutex_);
+        std::string s(m.text_len, '\0');
+        text_.clear();
+        text_.seekg((std::streamoff)m.text_off);
+        text_.read(&s[0], (std::streamsize)m.text_len);
+        if (!text_) s.clear();
+        return s;
+    }
+
+    static std::string make_snippet(const std::string& body, const std::vector<std::string>& terms) {
+        const size_t WIN = 220;
+        if (body.size() <= WIN) return body;
+        std::string low = to_lower_ascii(body);                 // same length as body (ASCII only)
+        size_t best = std::string::npos;
+        for (const std::string& t : terms) {
+            size_t p = low.find(t);
+            if (p != std::string::npos && (best == std::string::npos || p < best)) best = p;
+        }
+        size_t start = (best != std::string::npos && best > 60) ? best - 60 : 0;
+        if (start > 0) {
+            size_t sp = body.find(' ', start);
+            if (sp != std::string::npos && sp < start + 40) start = sp + 1;
+        }
+        while (start < body.size() && (static_cast<unsigned char>(body[start]) & 0xC0) == 0x80) start++;
+        size_t end = std::min(body.size(), start + WIN);
+        if (end < body.size()) {
+            size_t sp = body.rfind(' ', end);
+            if (sp != std::string::npos && sp > start + WIN / 2) end = sp;
+            while (end > start && (static_cast<unsigned char>(body[end]) & 0xC0) == 0x80) end--;
+        }
+        std::string out = body.substr(start, end - start);
+        if (start > 0) out = "..." + out;
+        if (end < body.size()) out += "...";
+        return out;
+    }
+
+    static std::vector<std::string> split_words(const std::string& s) {
+        std::vector<std::string> v;
+        size_t i = 0;
+        while (i < s.size()) {
+            size_t j = s.find(' ', i);
+            if (j == std::string::npos) j = s.size();
+            if (j > i) v.push_back(s.substr(i, j - i));
+            i = j + 1;
+        }
+        return v;
+    }
+
+    static std::string fmt(double x, int digits) {
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.*f", digits, x);
+        return buf;
+    }
+
+    static void json_str(std::string& out, const std::string& s) {
+        out.push_back('"');
+        for (unsigned char c : s) {
+            switch (c) {
+                case '"':  out += "\\\""; break;
+                case '\\': out += "\\\\"; break;
+                case '\n': out += "\\n"; break;
+                case '\r': out += "\\r"; break;
+                case '\t': out += "\\t"; break;
+                default:
+                    if (c < 0x20) { char b[8]; std::snprintf(b, sizeof(b), "\\u%04x", c); out += b; }
+                    else out.push_back((char)c);
+            }
+        }
+        out.push_back('"');
+    }
+
+    static void json_array(std::string& out, const std::vector<std::string>& v) {
+        out.push_back('[');
+        for (size_t i = 0; i < v.size(); i++) { if (i) out.push_back(','); json_str(out, v[i]); }
+        out.push_back(']');
+    }
+
+    fs::path seg_;
+    std::unordered_map<std::string, uint32_t> lexicon_;        // main lexicon (never changes after load)
+    std::vector<std::string> titles_;
+    std::vector<uint32_t> doc_len_;
+    std::vector<DocMeta> meta_;
+    double total_len_ = 0;
+    float avgdl_ = 1;
+    int32_t min_days_ = 0, max_days_ = 1;
+    uint32_t main_docs_ = 0, main_terms_ = 0;
+    barrels::BarrelStore store_;
+    Autocomplete ac_;
+    std::ifstream text_;
+    std::mutex text_mutex_;
+
+    // the delta index (documents added while running)
+    std::unordered_map<std::string, uint32_t> delta_lex_;      // new word -> id (ids start at main_terms_)
+    std::unordered_map<uint32_t, std::vector<Posting>> delta_post_;
+    std::vector<std::string> delta_body_;
+    mutable WriterPriorityLock rw_;                             // shared = searching, exclusive = appending (a waiting writer goes first)
+    std::mutex log_mutex_;
+};
+
+} // namespace aero
+
