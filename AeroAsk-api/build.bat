@@ -26,7 +26,7 @@ g++ -std=c++17 -O2 -pthread -Iinclude scripts/add_cli.cpp -o add_cli
 if errorlevel 1 goto fail
 if not exist third_party\httplib.h goto noserver
 echo Building aeroserver...
-g++ -std=c++17 -O2 -pthread -D_WIN32_WINNT=0x0A00 -Iinclude -Ithird_party src/AeroServer.cpp -o aeroserver -lws2_32
+g++ -std=c++17 -O2 -pthread -D_WIN32_WINNT=0x0A00 -Iinclude -Ithird_party src/AeroServer.cpp src/semantic_embedding.cpp -o aeroserver -lws2_32
 if errorlevel 1 goto fail
 goto serverdone
 :noserver
