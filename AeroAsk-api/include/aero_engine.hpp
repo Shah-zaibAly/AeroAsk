@@ -538,3 +538,93 @@ private:
         for (uint32_t d : touched) hits.push_back(Hit{d, acc[d] * boost(d), acc[d]});
         return hits;
     }
+
+    // ---------------------------------------------------------------- adding documents (internal)
+    bool prepare(const NewDoc& d, Prepared& p, std::string& err) const {
+        if (d.title.size() > 1000 || d.body.size() > 1000000) { err = "document too long"; return false; }
+        std::unordered_map<std::string, size_t> where;           // word -> position in p.terms
+        auto add_field = [&](const std::string& text, uint32_t weight) {
+            for (const std::string& t : tokenize(text)) {
+                if (t.size() < 2 || is_stopword(t)) continue;
+                auto it = where.find(t);
+                if (it == where.end()) { where.emplace(t, p.terms.size()); p.terms.push_back({t, weight}); }
+                else p.terms[it->second].second += weight;
+                p.len += weight;
+            }
+        };
+        std::string tags_joined;
+        for (const std::string& t : d.tags) { if (!tags_joined.empty()) tags_joined += ' '; tags_joined += t; }
+        add_field(d.title, W_TITLE);
+        add_field(tags_joined, W_TAGS);
+        add_field(d.body, W_BODY);
+        if (p.len == 0) { err = "the document has no searchable words (it needs a title or some text)"; return false; }
+        p.doc = d;
+        if (p.doc.created_days <= 0) p.doc.created_days = today_days();
+        return true;
+    }
+
+    // Caller holds the exclusive lock. Returns the new document id.
+    uint32_t append_prepared(const Prepared& p) {
+        uint32_t doc = (uint32_t)titles_.size();
+        DocMeta m;
+        m.post_id = ADDED_POST_ID_BASE + (doc - main_docs_);
+        m.type = p.doc.type;
+        m.votes = p.doc.votes;
+        m.views = p.doc.views;
+        m.answers = p.doc.answers;
+        m.comments = p.doc.comments;
+        m.created_days = p.doc.created_days;
+        m.user_added = true;
+        m.text_off = delta_body_.size();
+        m.text_len = (uint32_t)p.doc.body.size();
+        m.owner = p.doc.owner;
+        m.license = p.doc.license;
+        for (const std::string& t : p.doc.tags) { if (!m.tags.empty()) m.tags += ' '; m.tags += t; }
+        delta_body_.push_back(p.doc.body);
+
+        for (const auto& wt : p.terms) {
+            uint32_t id;
+            auto it = lexicon_.find(wt.first);
+            if (it != lexicon_.end()) id = it->second;
+            else {
+                auto jt = delta_lex_.find(wt.first);
+                if (jt != delta_lex_.end()) id = jt->second;
+                else {                                           // a brand new word
+                    id = main_terms_ + (uint32_t)delta_lex_.size();
+                    delta_lex_.emplace(wt.first, id);
+                    ac_.add_word(wt.first, 1);
+                }
+            }
+            delta_post_[id].push_back(Posting{doc, wt.second});
+        }
+        titles_.push_back(p.doc.title);
+        doc_len_.push_back(p.len);
+        meta_.push_back(std::move(m));
+
+        total_len_ += p.len;                                     // BM25 statistics stay correct
+        avgdl_ = (float)(total_len_ / (double)titles_.size());
+        if (p.doc.created_days > max_days_) max_days_ = p.doc.created_days;
+        if (p.doc.created_days < min_days_ && p.doc.created_days > 0) min_days_ = p.doc.created_days;
+        return doc;
+    }
+
+    void log_documents(const std::vector<NewDoc>& docs) {
+        std::lock_guard<std::mutex> lock(log_mutex_);
+        std::ofstream out(seg_ / "added.jsonl", std::ios::app | std::ios::binary);
+        for (const NewDoc& d : docs) {
+            std::string o = "{\"plain\":true,\"title\":";
+            json_str(o, d.title);
+            o += ",\"body\":"; json_str(o, d.body);
+            o += ",\"tags\":"; json_array(o, d.tags);
+            o += ",\"type\":" + std::to_string(d.type);
+            o += ",\"votes\":" + std::to_string(d.votes);
+            o += ",\"views\":" + std::to_string(d.views);
+            o += ",\"answers\":" + std::to_string(d.answers);
+            o += ",\"comments\":" + std::to_string(d.comments);
+            o += ",\"created\":"; json_str(o, days_to_date(d.created_days));
+            o += ",\"owner\":"; json_str(o, d.owner);
+            o += ",\"license\":"; json_str(o, d.license);
+            o += "}\n";
+            out << o;
+        }
+    }
