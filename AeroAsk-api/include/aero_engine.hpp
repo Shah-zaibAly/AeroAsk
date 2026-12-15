@@ -123,3 +123,112 @@ struct AddResult {
     double ms = 0;                      // time to index the documents
     uint32_t total_documents = 0;
 };
+
+class Engine {
+public:
+    RankWeights weights;
+    static const uint32_t ADDED_POST_ID_BASE = 900000000u;   // post ids of added documents start here
+
+    // seg = folder with the index files. cache_barrels = how many barrels may stay in RAM.
+    bool load(const fs::path& seg, size_t cache_barrels, std::string& err) {
+        seg_ = seg;
+        {   // lexicon: word -> id
+            std::ifstream in(seg / "terms.bin", std::ios::binary);
+            if (!in) { err = "Cannot open terms.bin"; return false; }
+            uint32_t n = read_u32(in);
+            lexicon_.reserve((size_t)n * 2);
+            for (uint32_t id = 0; id < n; id++) lexicon_.emplace(read_string(in), id);
+        }
+        {   // docs.bin: id string, title, (unused), length
+            std::ifstream in(seg / "docs.bin", std::ios::binary);
+            if (!in) { err = "Cannot open docs.bin"; return false; }
+            uint32_t n = read_u32(in);
+            titles_.resize(n);
+            doc_len_.resize(n);
+            for (uint32_t i = 0; i < n; i++) {
+                read_string(in);
+                titles_[i] = read_string(in);
+                read_string(in);
+                doc_len_[i] = read_u32(in);
+            }
+        }
+        {   // stats.bin: number of documents, average length
+            std::ifstream in(seg / "stats.bin", std::ios::binary);
+            if (!in) { err = "Cannot open stats.bin"; return false; }
+            read_u32(in);
+            avgdl_ = read_f32(in);
+            if (avgdl_ <= 0) avgdl_ = 1;
+        }
+        {   // postmeta.bin: ranking and display metadata
+            std::ifstream in(seg / "postmeta.bin", std::ios::binary);
+            if (!in) { err = "Cannot open postmeta.bin"; return false; }
+            uint32_t n = read_u32(in);
+            meta_.resize(n);
+            for (uint32_t i = 0; i < n; i++) {
+                DocMeta& m = meta_[i];
+                m.post_id = read_u32(in);
+                m.type = read_u32(in);
+                m.parent_id = read_u32(in);
+                m.votes = (int32_t)read_u32(in);
+                m.views = read_u32(in);
+                m.answers = read_u32(in);
+                m.comments = read_u32(in);
+                m.created_days = (int32_t)read_u32(in);
+                m.text_off = read_u64(in);
+                m.text_len = read_u32(in);
+                m.owner = read_string(in);
+                m.license = read_string(in);
+                m.tags = read_string(in);
+            }
+            if (!in) { err = "postmeta.bin is damaged"; return false; }
+        }
+        if (meta_.size() != titles_.size()) { err = "docs.bin and postmeta.bin disagree"; return false; }
+
+        main_docs_ = (uint32_t)titles_.size();
+        main_terms_ = (uint32_t)lexicon_.size();
+        total_len_ = 0;
+        for (uint32_t l : doc_len_) total_len_ += l;
+
+        min_days_ = 1 << 30; max_days_ = 0;
+        for (const DocMeta& m : meta_) {
+            if (m.created_days <= 0) continue;
+            min_days_ = std::min(min_days_, m.created_days);
+            max_days_ = std::max(max_days_, m.created_days);
+        }
+        if (max_days_ <= min_days_) { min_days_ = 0; max_days_ = 1; }
+
+        if (!store_.open(seg / "barrels", cache_barrels)) {
+            err = "Cannot open barrels (run barrels.bat build first)";
+            return false;
+        }
+        text_.open(seg / "text.bin", std::ios::binary);
+        if (!text_) { err = "Cannot open text.bin"; return false; }
+
+        // autocomplete: trie over the lexicon, ranked by document frequency
+        std::vector<std::string> words(lexicon_.size());
+        std::vector<uint32_t> dfs(lexicon_.size());
+        for (const auto& kv : lexicon_) { words[kv.second] = kv.first; dfs[kv.second] = store_.df(kv.second); }
+        ac_.build(words, dfs);
+
+        // replay the documents that were added in earlier runs
+        std::ifstream log(seg / "added.jsonl");
+        std::string line;
+        std::vector<NewDoc> old;
+        while (std::getline(log, line)) {
+            if (line.empty()) continue;
+            JsonValue v;
+            std::string e2;
+            NewDoc d;
+            if (JsonParser::parse(line, v, e2) && doc_from_json(v, d, e2)) old.push_back(std::move(d));
+        }
+        if (!old.empty()) {
+            AddResult r = add_documents(old, false);
+            if (!r.ok) { err = "could not replay added.jsonl: " + r.error; return false; }
+        }
+        return true;
+    }
+
+    uint32_t num_docs() const { return (uint32_t)titles_.size(); }
+    uint32_t num_added() const { return num_docs() - main_docs_; }
+    uint32_t num_terms() const { return main_terms_ + (uint32_t)delta_lex_.size(); }
+    barrels::BarrelStore& store() { return store_; }
