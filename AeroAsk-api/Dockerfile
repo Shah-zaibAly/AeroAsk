@@ -25,12 +25,16 @@ RUN ./forwardindex "$POSTS_FILE" data/segment && \
     ./barrelbuilder data/segment build balanced 64
 
 # Run stage: only the server and the index.
+# Runs as user 1000 (required by Hugging Face Spaces); the data folder must be writable
+# because the server saves added documents and feedback there.
 FROM debian:bookworm-slim
+RUN useradd -m -u 1000 user
 WORKDIR /app
-COPY --from=build /app/aeroserver ./aeroserver
-COPY --from=build /app/data ./data
+COPY --from=build --chown=1000:1000 /app/aeroserver ./aeroserver
+COPY --from=build --chown=1000:1000 /app/data ./data
+USER user
 
-# Render sets PORT; 8080 is used when running the image locally.
+# Hosts like Render set PORT; otherwise 8080 is used (Hugging Face reads app_port from README.md).
 ENV PORT=8080
 EXPOSE 8080
 CMD ["sh", "-c", "exec ./aeroserver data/segment ${PORT:-8080}"]
