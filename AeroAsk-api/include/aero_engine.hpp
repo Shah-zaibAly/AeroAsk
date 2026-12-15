@@ -628,3 +628,118 @@ private:
             out << o;
         }
     }
+
+    // ---------------------------------------------------------------- reading the three input formats
+    static std::string trim(const std::string& s) {
+        size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+        return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+    }
+
+    static std::vector<std::string> split_tags(const std::string& s) {      // "a, b c" / "<a><b>" -> {"a","b","c"}
+        std::vector<std::string> v;
+        std::string cur;
+        auto flush = [&]() { if (!cur.empty() && v.size() < 20) v.push_back(cur); cur.clear(); };
+        for (char c : s) {
+            if (c == ',' || c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '<' || c == '>' || c == ';') flush();
+            else cur.push_back((char)std::tolower((unsigned char)c));
+        }
+        flush();
+        return v;
+    }
+
+    static double as_number(const JsonValue* v) {
+        if (!v) return 0;
+        if (v->type == JsonValue::Number) return v->num;
+        if (v->type == JsonValue::String) return std::strtod(v->str.c_str(), nullptr);
+        if (v->type == JsonValue::Bool) return v->b ? 1 : 0;
+        return 0;
+    }
+
+    static const JsonValue* first_key(const JsonValue& o, std::initializer_list<const char*> names) {
+        for (const char* n : names) { const JsonValue* v = o.get(n); if (v) return v; }
+        return nullptr;
+    }
+
+    static bool doc_from_json(const JsonValue& o, NewDoc& d, std::string& err) {
+        if (o.type != JsonValue::Object) { err = "each document must be a JSON object"; return false; }
+        const JsonValue* t = first_key(o, {"Title", "title"});
+        if (t && t->type == JsonValue::String) d.title = trim(t->str);
+        const JsonValue* b = first_key(o, {"Body", "body", "text", "content"});
+        if (b && b->type == JsonValue::String) {
+            const JsonValue* plain = o.get("plain");
+            bool is_plain = plain && plain->type == JsonValue::Bool && plain->b;
+            d.body = (!is_plain && b->str.find('<') != std::string::npos)
+                         ? aviation::html_to_text(b->str)         // the dump stores HTML
+                         : trim(b->str);
+        }
+        if (d.title.empty() && d.body.empty()) { err = "a document needs a Title or a Body"; return false; }
+        const JsonValue* g = first_key(o, {"Tags", "tags"});
+        if (g) {
+            if (g->type == JsonValue::Array) {
+                for (const JsonValue& e : g->arr) if (e.type == JsonValue::String && d.tags.size() < 20) {
+                    auto parts = split_tags(e.str);
+                    for (auto& s : parts) if (d.tags.size() < 20) d.tags.push_back(s);
+                }
+            } else if (g->type == JsonValue::String) d.tags = split_tags(g->str);
+        }
+        const JsonValue* ty = first_key(o, {"PostTypeId", "type"});
+        if (ty) {
+            if (ty->type == JsonValue::String && ty->str.size() && (ty->str[0] == 'a' || ty->str[0] == 'A')) d.type = 2;
+            else if (as_number(ty) == 2) d.type = 2;
+        }
+        d.votes = (int32_t)as_number(first_key(o, {"Score", "votes", "score"}));
+        d.views = (uint32_t)std::max(0.0, as_number(first_key(o, {"ViewCount", "views"})));
+        d.answers = (uint32_t)std::max(0.0, as_number(first_key(o, {"AnswerCount", "answers"})));
+        d.comments = (uint32_t)std::max(0.0, as_number(first_key(o, {"CommentCount", "comments"})));
+        const JsonValue* c = first_key(o, {"CreationDate", "created"});
+        d.created_days = (c && c->type == JsonValue::String) ? aviation::date_to_days(c->str) : 0;
+        if (d.created_days <= 0) d.created_days = today_days();
+        const JsonValue* ow = first_key(o, {"OwnerDisplayName", "owner", "author"});
+        if (ow && ow->type == JsonValue::String && !ow->str.empty()) d.owner = ow->str;
+        const JsonValue* li = first_key(o, {"ContentLicense", "license"});
+        if (li && li->type == JsonValue::String && !li->str.empty()) d.license = li->str;
+        return true;
+    }
+
+    static bool docs_from_value(const JsonValue& v, std::vector<NewDoc>& out, std::string& err) {
+        if (v.type == JsonValue::Array) {
+            for (const JsonValue& e : v.arr) { NewDoc d; if (!doc_from_json(e, d, err)) return false; out.push_back(std::move(d)); }
+            return true;
+        }
+        NewDoc d;
+        if (!doc_from_json(v, d, err)) return false;
+        out.push_back(std::move(d));
+        return true;
+    }
+
+    static bool doc_from_text(const std::string& text, NewDoc& d, std::string& err) {
+        std::vector<std::string> lines;
+        size_t start = 0;
+        while (start <= text.size()) {
+            size_t nl = text.find('\n', start);
+            if (nl == std::string::npos) nl = text.size();
+            lines.push_back(text.substr(start, nl - start));
+            start = nl + 1;
+        }
+        size_t i = 0;
+        while (i < lines.size() && trim(lines[i]).empty()) i++;
+        if (i == lines.size()) { err = "the text file is empty"; return false; }
+        std::string title = trim(lines[i++]);
+        while (!title.empty() && title[0] == '#') title.erase(0, 1);
+        d.title = trim(title);
+        size_t j = i;
+        while (j < lines.size() && trim(lines[j]).empty()) j++;
+        if (j < lines.size()) {
+            std::string l = trim(lines[j]);
+            if (l.size() >= 5 && std::tolower((unsigned char)l[0]) == 't' && std::tolower((unsigned char)l[1]) == 'a' &&
+                std::tolower((unsigned char)l[2]) == 'g' && std::tolower((unsigned char)l[3]) == 's' && l[4] == ':') {
+                d.tags = split_tags(l.substr(5));
+                i = j + 1;
+            }
+        }
+        std::string body;
+        for (; i < lines.size(); i++) { body += lines[i]; body += '\n'; }
+        d.body = trim(body);
+        d.created_days = today_days();
+        return true;
+    }
