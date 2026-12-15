@@ -291,3 +291,68 @@ public:
         if (r.found > 0) ac_.record_query(query);       // "query patterns" for autocomplete
         return r;
     }
+
+    // ================================================================ autocomplete
+    std::vector<std::string> suggest(const std::string& input, size_t k = 5) const {
+        std::shared_lock<WriterPriorityLock> lock(rw_);
+        return ac_.suggest(input, k);
+    }
+
+    // JSON for GET /api/suggest  ->  { "query": "...", "limit": 5, "suggestions": ["...", ...] }
+    std::string suggest_json(const std::string& input, size_t k = 5) const {
+        std::string o = "{\"query\":";
+        json_str(o, input);
+        o += ",\"limit\":" + std::to_string(k) + ",\"suggestions\":";
+        json_array(o, suggest(input, k));
+        o += "}";
+        return o;
+    }
+
+    // ================================================================ adding documents
+    // JSON: one object, an array of objects, or one object per line. Keys follow the Stack Exchange dump
+    // (Title, Body, Tags, Score, ViewCount, CreationDate, OwnerDisplayName, PostTypeId ...) in any letter case;
+    // the simpler names title / body / tags / votes / views / created / owner are accepted too.
+    AddResult add_json(const std::string& content) {
+        AddResult res;
+        std::vector<NewDoc> docs;
+        std::string err;
+        JsonValue v;
+        if (JsonParser::parse(content, v, err)) {
+            if (!docs_from_value(v, docs, res.error)) return res;
+        } else {                                                    // maybe "one JSON object per line"
+            size_t start = 0;
+            bool any = false;
+            while (start <= content.size()) {
+                size_t nl = content.find('\n', start);
+                if (nl == std::string::npos) nl = content.size();
+                std::string line = content.substr(start, nl - start);
+                start = nl + 1;
+                if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
+                JsonValue lv;
+                std::string e2;
+                if (!JsonParser::parse(line, lv, e2)) { res.error = "invalid JSON: " + err; return res; }
+                any = true;
+                if (!docs_from_value(lv, docs, res.error)) return res;
+            }
+            if (!any) { res.error = "invalid JSON: " + err; return res; }
+        }
+        return add_documents(docs, true);
+    }
+
+    // Plain text file: first line = title, an optional "Tags: a, b" line, then the text.
+    AddResult add_text(const std::string& content) {
+        AddResult res;
+        NewDoc d;
+        if (!doc_from_text(content, d, res.error)) return res;
+        return add_documents(std::vector<NewDoc>{d}, true);
+    }
+
+    // Manual entry (the web form): title, text, tags separated by commas or spaces.
+    AddResult add_manual(const std::string& title, const std::string& body, const std::string& tags) {
+        NewDoc d;
+        d.title = trim(title);
+        d.body = trim(body);
+        d.tags = split_tags(tags);
+        d.created_days = today_days();
+        return add_documents(std::vector<NewDoc>{d}, true);
+    }
