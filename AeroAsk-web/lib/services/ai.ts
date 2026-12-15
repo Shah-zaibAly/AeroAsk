@@ -7,7 +7,29 @@
 import { API_CONFIG } from '../constants';
 import { ApiError } from '../types';
 import type { AIOverviewResponse, ResultSummaryResponse } from '../types';
-import { buildUrl, isNetworkError } from './utils';
+import { isNetworkError } from './utils';
+
+/**
+ * AI routes live in this Next.js app (app/api/ai_overview, app/api/ai_summary), which keeps the
+ * Gemini API key on the server. So they are called on the page's own origin, not on the C++ API.
+ */
+function buildAIUrl(endpoint: string, params: Record<string, string>): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const url = new URL(endpoint, origin);
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  return url.toString();
+}
+
+/** Pulls the "error" field out of a JSON error body, falling back to the raw text. */
+function errorText(text: string): string {
+  try {
+    const data = JSON.parse(text);
+    if (data && typeof data.error === 'string') return data.error;
+  } catch {
+    // not JSON
+  }
+  return text;
+}
 
 /**
  * Get an AI-generated overview for a search query
@@ -21,7 +43,7 @@ export async function getAIOverview(
   query: string,
   signal?: AbortSignal
 ): Promise<AIOverviewResponse> {
-  const url = buildUrl(API_CONFIG.ENDPOINTS.AI_OVERVIEW, {
+  const url = buildAIUrl(API_CONFIG.ENDPOINTS.AI_OVERVIEW, {
     q: query,
   });
 
@@ -37,7 +59,7 @@ export async function getAIOverview(
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new ApiError(
-        `AI overview failed (${res.status}): ${text}`,
+        errorText(text) || `AI overview failed (${res.status})`,
         res.status,
         API_CONFIG.ENDPOINTS.AI_OVERVIEW
       );
@@ -62,7 +84,7 @@ export async function getAIOverview(
 /**
  * Get an AI-generated summary for a specific search result
  *
- * @param cordUid - The CORD-19 unique identifier for the result
+ * @param cordUid - AeroAsk post id: "q" or "a" followed by the Stack Exchange post id (e.g. "q49596")
  * @param signal - Optional AbortSignal for cancellation
  * @returns Result summary response with generated summary
  * @throws ApiError on failure
@@ -71,7 +93,7 @@ export async function getResultSummary(
   cordUid: string,
   signal?: AbortSignal
 ): Promise<ResultSummaryResponse> {
-  const url = buildUrl(API_CONFIG.ENDPOINTS.AI_SUMMARY, {
+  const url = buildAIUrl(API_CONFIG.ENDPOINTS.AI_SUMMARY, {
     cord_uid: cordUid,
   });
 
@@ -88,7 +110,7 @@ export async function getResultSummary(
       const text = await res.text().catch(() => '');
       
       // Try to parse the error as JSON to check for specific error messages
-      let errorMessage = `AI summary failed (${res.status}): ${text}`;
+      let errorMessage = errorText(text) || `AI summary failed (${res.status})`;
       
       try {
         const errorData = JSON.parse(text);
