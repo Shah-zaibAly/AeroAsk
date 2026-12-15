@@ -39,3 +39,47 @@ private:
         return true;
     }
 };
+
+
+class JsonParser {
+public:
+    // Parses ONE complete JSON value. Returns false (and sets err) on any problem or trailing text.
+    static bool parse(const std::string& text, JsonValue& out, std::string& err) {
+        JsonParser p(text);
+        p.skip_ws();
+        if (!p.value(out, 0)) { err = p.err_.empty() ? "invalid JSON" : p.err_; return false; }
+        p.skip_ws();
+        if (p.pos_ != text.size()) { err = "unexpected text after the JSON value"; return false; }
+        return true;
+    }
+
+private:
+    explicit JsonParser(const std::string& s) : s_(s) {}
+
+    const std::string& s_;
+    size_t pos_ = 0;
+    std::string err_;
+
+    bool fail(const char* m) { if (err_.empty()) err_ = std::string(m) + " at position " + std::to_string(pos_); return false; }
+    void skip_ws() { while (pos_ < s_.size() && (s_[pos_] == ' ' || s_[pos_] == '\n' || s_[pos_] == '\r' || s_[pos_] == '\t')) pos_++; }
+
+    bool value(JsonValue& v, int depth) {
+        if (depth > 32) return fail("JSON nested too deeply");
+        if (pos_ >= s_.size()) return fail("unexpected end");
+        char c = s_[pos_];
+        if (c == '{') return object(v, depth);
+        if (c == '[') return array(v, depth);
+        if (c == '"') { v.type = JsonValue::String; return string(v.str); }
+        if (s_.compare(pos_, 4, "true") == 0) { v.type = JsonValue::Bool; v.b = true; pos_ += 4; return true; }
+        if (s_.compare(pos_, 5, "false") == 0) { v.type = JsonValue::Bool; v.b = false; pos_ += 5; return true; }
+        if (s_.compare(pos_, 4, "null") == 0) { v.type = JsonValue::Null; pos_ += 4; return true; }
+        if (c == '-' || (c >= '0' && c <= '9')) {
+            const char* start = s_.c_str() + pos_;
+            char* end = nullptr;
+            double d = std::strtod(start, &end);
+            if (end == start) return fail("bad number");
+            v.type = JsonValue::Number; v.num = d; pos_ += (size_t)(end - start);
+            return true;
+        }
+        return fail("unexpected character");
+    }
