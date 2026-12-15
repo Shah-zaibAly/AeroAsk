@@ -180,3 +180,59 @@ int main(int argc, char** argv) {
     if (docs.empty()) { std::cerr << "No documents indexed. Is this a Posts.xml file?\n"; return 1; }
     float avgdl = (float)((double)total_len / (double)docs.size());
 
+    // ---------- write the files ----------
+    {   // docs.bin (same layout the original engine reads)
+        std::ofstream out(seg / "docs.bin", std::ios::binary);
+        write_u32(out, (uint32_t)docs.size());
+        for (const DocRecord& d : docs) {
+            write_string(out, std::string(d.type == 1 ? "q" : "a") + std::to_string(d.post_id));
+            write_string(out, d.title);
+            write_string(out, "");
+            write_u32(out, d.doc_len);
+        }
+    }
+    {   // stats.bin
+        std::ofstream out(seg / "stats.bin", std::ios::binary);
+        write_u32(out, (uint32_t)docs.size());
+        write_f32(out, avgdl);
+    }
+    {   // forward.bin
+        std::ofstream out(seg / "forward.bin", std::ios::binary);
+        write_u32(out, (uint32_t)forward.size());
+        for (const auto& vec : forward) {
+            write_u32(out, (uint32_t)vec.size());
+            for (const auto& [tid, tfv] : vec) { write_u32(out, tid); write_u32(out, tfv); }
+        }
+    }
+    {   // terms.bin  (the lexicon)
+        std::ofstream out(seg / "terms.bin", std::ios::binary);
+        write_u32(out, (uint32_t)id_to_term.size());
+        for (const std::string& t : id_to_term) write_string(out, t);
+    }
+    {   // postmeta.bin  (ranking + display metadata)
+        std::ofstream out(seg / "postmeta.bin", std::ios::binary);
+        write_u32(out, (uint32_t)docs.size());
+        for (const DocRecord& d : docs) {
+            write_u32(out, d.post_id);
+            write_u32(out, d.type);
+            write_u32(out, d.parent_id);
+            write_u32(out, (uint32_t)d.score);
+            write_u32(out, d.views);
+            write_u32(out, d.answers);
+            write_u32(out, d.comments);
+            write_u32(out, (uint32_t)d.created_days);
+            write_u64(out, d.text_off);
+            write_u32(out, d.text_len);
+            write_string(out, d.owner);
+            write_string(out, d.license);
+            write_string(out, d.tags);
+        }
+    }
+
+    std::cerr << "Indexed " << docs.size() << " documents, " << id_to_term.size()
+              << " distinct terms, avg length " << avgdl << "\n"
+              << "Segment written to: " << seg << "\n"
+              << "Now run: invertedindex " << seg << "\n";
+    return 0;
+}
+
