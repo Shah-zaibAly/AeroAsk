@@ -1,5 +1,3 @@
-Aero engine
- · HPP
 #pragma once
 // aero_engine.hpp -- the search engine core (word query -> ranked results) AND dynamic document addition.
 //
