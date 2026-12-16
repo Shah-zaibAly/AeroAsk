@@ -7,7 +7,7 @@
 import { API_CONFIG } from '../constants';
 import { ApiError } from '../types';
 import type { StatsResponse } from '../types/stats';
-import { buildUrl, isNetworkError } from './utils';
+import { isNetworkError } from './utils';
 
 // Re-export types
 export type { StatsResponse };
@@ -20,7 +20,9 @@ export type { StatsResponse };
  * @throws ApiError on failure
  */
 export async function getStats(signal?: AbortSignal): Promise<StatsResponse> {
-  const url = buildUrl(API_CONFIG.ENDPOINTS.STATS);
+  // Served by this Next.js app (app/api/stats), which adds the AI counters to the C++ API's stats.
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const url = new URL(API_CONFIG.ENDPOINTS.STATS, origin).toString();
 
   const headers: HeadersInit = {
     Accept: 'application/json',
