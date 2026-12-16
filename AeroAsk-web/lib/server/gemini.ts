@@ -14,6 +14,65 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const SEARCH_API_BASE =
   process.env.AEROASK_API_BASE || process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8080';
 
+// ─── usage counters for the analytics dashboard (/stats) ─────────────────────
+// Kept in memory on globalThis so they survive hot reloads in "npm run dev".
+// They reset when the Next.js server restarts.
+interface AIStats {
+  overviewCalls: number;
+  overviewHits: number;
+  summaryCalls: number;
+  summaryHits: number;
+  geminiCallsToday: number;
+  day: string; // UTC date the daily Gemini count belongs to
+}
+
+const statsHolder = globalThis as unknown as { __aeroAskAIStats?: AIStats };
+const aiStats: AIStats = (statsHolder.__aeroAskAIStats ??= {
+  overviewCalls: 0,
+  overviewHits: 0,
+  summaryCalls: 0,
+  summaryHits: 0,
+  geminiCallsToday: 0,
+  day: new Date().toISOString().slice(0, 10),
+});
+
+function rollDay(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (aiStats.day !== today) {
+    aiStats.day = today;
+    aiStats.geminiCallsToday = 0;
+  }
+}
+
+/** Counts one AI overview or AI summary request, and whether the cache answered it. */
+export function recordAIRequest(kind: 'overview' | 'summary', cacheHit: boolean): void {
+  if (kind === 'overview') {
+    aiStats.overviewCalls++;
+    if (cacheHit) aiStats.overviewHits++;
+  } else {
+    aiStats.summaryCalls++;
+    if (cacheHit) aiStats.summaryHits++;
+  }
+}
+
+/** Snapshot of the AI counters in the field names the stats page reads. */
+export function getAIStats() {
+  rollDay();
+  const rate = (hits: number, calls: number) => (calls > 0 ? hits / calls : 0);
+  // Optional daily request limit of your Gemini plan, used to show "remaining" on the dashboard.
+  const dailyLimit = Number(process.env.GEMINI_DAILY_LIMIT) || 0;
+  return {
+    ai_overview_calls: aiStats.overviewCalls,
+    ai_overview_cache_hits: aiStats.overviewHits,
+    ai_overview_cache_hit_rate: rate(aiStats.overviewHits, aiStats.overviewCalls),
+    ai_summary_calls: aiStats.summaryCalls,
+    ai_summary_cache_hits: aiStats.summaryHits,
+    ai_summary_cache_hit_rate: rate(aiStats.summaryHits, aiStats.summaryCalls),
+    ai_api_calls_used: aiStats.geminiCallsToday,
+    ai_api_calls_remaining: Math.max(0, dailyLimit - aiStats.geminiCallsToday),
+  };
+}
+
 export interface GeminiUsage {
   prompt_tokens: number;
   completion_tokens: number;
@@ -93,6 +152,12 @@ export async function generateWithGemini(
   }
 
   const data = (await res.json().catch(() => ({}))) as GeminiResponse;
+
+  // successful generations count toward the plan's daily quota
+  if (res.ok) {
+    rollDay();
+    aiStats.geminiCallsToday++;
+  }
 
   if (!res.ok) {
     const detail = data.error?.message || `HTTP ${res.status}`;
