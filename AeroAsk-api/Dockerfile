@@ -1,6 +1,11 @@
 # Dockerfile for the AeroAsk C++ API (used by Render).
 # Build stage: compile the tools, then build the search index from the sample data.
-FROM gcc:14 AS build
+# Build and run stages use the SAME Debian release (trixie), so the compiled server always
+# finds the system libraries it was built against (avoids "GLIBC_2.xx not found" crashes).
+FROM debian:trixie AS build
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends g++ curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 COPY include ./include
@@ -25,7 +30,7 @@ RUN ./forwardindex "$POSTS_FILE" data/segment && \
     ./barrelbuilder data/segment build balanced 64
 
 # Run stage: only the server and the index.
-# Must use the same Debian release as the gcc:14 image (trixie), or the server fails with "GLIBC_2.38 not found".
+# Must stay on the same Debian release as the build stage above.
 # Runs as user 1000 (required by Hugging Face Spaces); the data folder must be writable
 # because the server saves added documents and feedback there.
 FROM debian:trixie-slim
