@@ -10,6 +10,7 @@ import {
   TTLCache,
   fetchSearchApi,
   generateWithGemini,
+  recordAIRequest,
 } from '@/lib/server/gemini';
 
 export const runtime = 'nodejs';
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
   }
 
   const cached = cache.get(id);
+  recordAIRequest('summary', cached !== undefined);
   if (cached) return NextResponse.json({ ...cached, cached: true });
 
   try {
