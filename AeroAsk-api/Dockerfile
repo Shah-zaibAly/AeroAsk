@@ -25,9 +25,10 @@ RUN ./forwardindex "$POSTS_FILE" data/segment && \
     ./barrelbuilder data/segment build balanced 64
 
 # Run stage: only the server and the index.
+# Must use the same Debian release as the gcc:14 image (trixie), or the server fails with "GLIBC_2.38 not found".
 # Runs as user 1000 (required by Hugging Face Spaces); the data folder must be writable
 # because the server saves added documents and feedback there.
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 RUN useradd -m -u 1000 user
 WORKDIR /app
 COPY --from=build --chown=1000:1000 /app/aeroserver ./aeroserver
