@@ -1,7 +1,12 @@
 # Root Dockerfile for deploying the AeroAsk C++ API on Railway.
 # Railway builds the Dockerfile at the top of the repo automatically, so no Root Directory
 # setting is needed. It builds the same server as AeroAsk-api/Dockerfile.
-FROM gcc:14 AS build
+# Build and run stages use the SAME Debian release (trixie), so the compiled server always
+# finds the system libraries it was built against (avoids "GLIBC_2.xx not found" crashes).
+FROM debian:trixie AS build
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends g++ curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 COPY AeroAsk-api/include ./include
@@ -26,7 +31,7 @@ RUN ./forwardindex "$POSTS_FILE" data/segment && \
     ./barrelbuilder data/segment build balanced 64
 
 # Run stage: only the server and the index.
-# Must use the same Debian release as the gcc:14 image (trixie), or the server fails with "GLIBC_2.38 not found".
+# Must stay on the same Debian release as the build stage above.
 FROM debian:trixie-slim
 RUN useradd -m -u 1000 user
 WORKDIR /app
