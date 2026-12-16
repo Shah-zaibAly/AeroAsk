@@ -26,7 +26,8 @@ RUN ./forwardindex "$POSTS_FILE" data/segment && \
     ./barrelbuilder data/segment build balanced 64
 
 # Run stage: only the server and the index.
-FROM debian:bookworm-slim
+# Must use the same Debian release as the gcc:14 image (trixie), or the server fails with "GLIBC_2.38 not found".
+FROM debian:trixie-slim
 RUN useradd -m -u 1000 user
 WORKDIR /app
 COPY --from=build --chown=1000:1000 /app/aeroserver ./aeroserver
