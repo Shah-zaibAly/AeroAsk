@@ -8,7 +8,7 @@
 export { search, suggest } from './search';
 
 // Document APIs
-export { addCordSlice } from './document';
+export { addDocument } from './document';
 
 // AI APIs
 export { getAIOverview, getResultSummary } from './ai';
