@@ -7,6 +7,7 @@ export type {
   SuggestResponse,
   AIOverviewResponse,
   ResultSummaryResponse,
+  AddDocumentRequest,
   AddDocumentResponse,
   SearchBarProps,
   FeedbackModalProps,
