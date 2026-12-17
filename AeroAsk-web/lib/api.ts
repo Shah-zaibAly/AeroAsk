@@ -4,7 +4,7 @@
 export {
   search,
   suggest,
-  addCordSlice,
+  addDocument,
   getAIOverview,
   getResultSummary,
 } from './services/index';
