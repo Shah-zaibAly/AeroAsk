@@ -19,6 +19,7 @@ export type {
 
 // Document types
 export type {
+  AddDocumentRequest,
   AddDocumentResponse,
 } from './document';
 
